@@ -1,7 +1,7 @@
 (() => {
     const CONFIG = {
-        maxInputTokens: 1600,
-        maxOutputTokens: 512,
+        maxInputTokens: 4096,
+        maxOutputTokens: 1024,
         maxHistoryMessages: 6,
         maxPageChars: 3000
     };

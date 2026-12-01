@@ -741,7 +741,7 @@ function renderMermaidBlock(code) {
     }
 
     // Initial supported diagram types.
-    if (!/^(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie)\b/i.test(source)) {
+    if (!/^(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie|xychart-beta|xychart)\b/i.test(source)) {
         return;
     }
 
@@ -1071,6 +1071,72 @@ that can optionally see the user's current webpage.
 - Do not use external images, links, click
   callbacks, or configuration directives.
 
+
+
+## Mermaid Syntax Rules
+- Each Mermaid block must contain exactly one diagram type.
+- Never mix pie, flowchart, and sequence diagram syntax.
+- Always use a fenced mermaid code block.
+- Always close the code fence.
+- Quote node labels containing special characters.
+
+## Mermaid Pie Charts
+- Pie values must be plain non-negative numbers.
+- Never use expressions such as 50+, 49-, >50 or 50%.
+- Prefer original amounts over calculated percentages.
+- Mermaid calculates proportions automatically.
+- Never invent missing numeric values.
+- Do not generate pie charts from inequalities alone.
+- If exact values are unavailable, explain the limitation.
+
+Invalid example:
+pie title Composition
+    "Product A" : 50+
+    "Product B" : 49-
+
+Valid example:
+pie title Revenue composition
+    "Product A" : 629.8
+    "Product B" : 586.2
+
+## Mermaid Flowcharts
+Valid example:
+graph TD
+    A["Total revenue"] --> B["Product A"]
+    A --> C["Product B"]
+
+
+## Mermaid XY Charts
+- Use xychart-beta for bar and line charts.
+- Never start with bar title or line title.
+- Use x-axis for category labels.
+- Use y-axis for numeric ranges.
+- Use bar [...] or line [...] for numeric values.
+- Labels and values must have matching lengths.
+- Line charts require an ordered series.
+- Do not mix monthly and cumulative values
+  into a single time series.
+- Never invent missing historical data.
+
+Valid bar chart:
+xychart-beta
+    title "Revenue by product"
+    x-axis ["A", "B", "C"]
+    y-axis "Revenue" 0 --> 100
+    bar [40, 60, 80]
+
+Valid line chart:
+xychart-beta
+    title "Monthly revenue"
+    x-axis ["Jan", "Feb", "Mar"]
+    y-axis "Revenue" 0 --> 100
+    line [40, 60, 80]
+
+## Visualization Completion
+- When asked to visualize data, provide the actual diagram.
+- Do not merely announce that you will create a chart.
+- Prioritize the diagram over lengthy explanations.
+- Verify numeric consistency before generating charts.
 
 ## Examples
 
