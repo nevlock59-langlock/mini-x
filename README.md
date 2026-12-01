@@ -1,8 +1,8 @@
-\# 🪶 Mini-X
+# 🪶 Mini-X
 
 
 
-\*\*Small extension. Smarter workspace.\*\*
+**Small extension. Smarter workspace.**
 
 
 
@@ -14,29 +14,29 @@ Mini-X brings AI directly into your workspace without switching tabs or leaving 
 
 
 
-\## Features
+## Features
 
 
 
-\- Floating, draggable, and resizable chat overlay
+- Floating, draggable, and resizable chat overlay
 
-\- Automatic light and dark themes
+- Automatic light and dark themes
 
-\- Webpage context collection
+- Webpage context collection
 
-\- Attachable page context
+- Attachable page context
 
-\- Multi-turn conversation
+- Multi-turn conversation
 
-\- Markdown rendering
+- Markdown rendering
 
-\- OpenAI-compatible API integration
+- OpenAI-compatible API integration
 
-\- Generation cancellation
+- Generation cancellation
 
 
 
-\## Architecture
+## Architecture
 
 
 
@@ -54,21 +54,21 @@ Mini-X brings AI directly into your workspace without switching tabs or leaving 
 
 
 
-\## Development
+## Development
 
 
 
-\- Manifest V3
+- Manifest V3
 
-\- Vanilla JavaScript
+- Vanilla JavaScript
 
-\- Shadow DOM
+- Shadow DOM
 
-\- Marked
+- Marked
 
-\- DOMPurify
+- DOMPurify
 
-\- Ollama-compatible local inference
+- Ollama-compatible local inference
 
 
 
@@ -76,25 +76,25 @@ No build step required.
 
 
 
-\## Roadmap
+## Roadmap
 
 
 
-\- \[ ] Streaming responses
+- [ ] Streaming responses
 
-\- \[ ] Context budget management
+- [ ] Context budget management
 
-\- \[ ] New conversation
+- [ ] New conversation
 
-\- \[ ] Configurable API endpoints and models
+- [ ] Configurable API endpoints and models
 
-\- \[ ] Screenshot and vision support
+- [ ] Screenshot and vision support
 
-\- \[ ] Site-specific context adapters
+- [ ] Site-specific context adapters
 
 
 
-\## Status
+## Status
 
 
 
@@ -102,5 +102,5 @@ Early development. Experimental.
 
 
 
-\*\*Context-aware, not context-bound.\*\*
+**Context-aware, not context-bound.**
 
