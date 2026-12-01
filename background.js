@@ -1,4 +1,10 @@
-importScripts("llm.js");
+
+importScripts(
+    "llm.js",
+    "retrieval.js",
+    "budget.js",
+    "agent.js"
+);
 
 chrome.action.onClicked.addListener(async (tab) => {
     if (!tab.id) return;
@@ -10,7 +16,6 @@ chrome.action.onClicked.addListener(async (tab) => {
                 "lib/marked.umd.js",
                 "lib/purify.min.js",
                 "context.js",
-                "budget.js",
                 "overlay.js"
             ]
         });
@@ -44,42 +49,31 @@ chrome.runtime.onConnect.addListener((port) => {
     });
 
     port.onMessage.addListener(async (request) => {
-
-        // Heartbeat
         if (request.type === "PING") {
             emit({ type: "PONG" });
             return;
         }
 
-        // Cancellation
         if (request.type === "STOP") {
             controller.abort();
             return;
         }
 
-        // Prevent duplicate requests
-        if (request.type !== "CHAT" || started) {
-            return;
-        }
+        if (request.type !== "CHAT" || started) return;
 
         started = true;
 
         try {
-            await chatWithLLM(
-                request.messages,
+            await runAgent(
+                request,
                 controller.signal,
-                (delta) => {
-                    emit({
-                        type: "DELTA",
-                        content: delta
-                    });
-                },
-                request.maxTokens
+                (delta) => emit({
+                    type: "DELTA",
+                    content: delta
+                })
             );
 
-            emit({
-                type: "DONE"
-            });
+            emit({ type: "DONE" });
 
         } catch (error) {
             emit({

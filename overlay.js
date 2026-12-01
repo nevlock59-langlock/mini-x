@@ -311,6 +311,40 @@ position: relative;
     margin: 4px 0 16px;
     opacity: .8;
 }
+
+.code-actions {
+    display: flex;
+    justify-content: flex-start;
+    margin-top: -4px;
+    margin-bottom: 12px;
+}
+
+.code-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+.code-copy:hover {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.code-copy.copied {
+    color: #16a34a;
+}
+
+.code-copy svg {
+    flex-shrink: 0;
+}
+
 </style>
 
         <div class="panel">
@@ -649,8 +683,44 @@ for (const direction of resizeDirections) {
 }
 
 
-    // Safe message rendering
-function renderMarkdown(element, text) {
+    
+// Safe message rendering
+async function copyCode(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return;
+        } catch {}
+    }
+
+    const field = document.createElement("textarea");
+    field.value = text;
+
+    field.style.cssText = `
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+    `;
+
+    shadow.appendChild(field);
+
+    try {
+        field.focus();
+        field.select();
+
+        if (!document.execCommand("copy")) {
+            throw new Error("Clipboard unavailable");
+        }
+    } finally {
+        field.remove();
+    }
+}
+
+function renderMarkdown(element, text, streaming = false) {
     element.innerHTML = DOMPurify.sanitize(
         marked.parse(text),
         {
@@ -665,6 +735,69 @@ function renderMarkdown(element, text) {
             ALLOWED_ATTR: ["href", "title", "start"]
         }
     );
+
+    if (streaming) return;
+
+    element.querySelectorAll("pre > code").forEach(code => {
+        const pre = code.parentElement;
+        const actions = document.createElement("div");
+        actions.className = "code-actions";
+
+        const button = document.createElement("button");
+        button.className = "code-copy";
+        button.type = "button";
+        button.title = "코드 복사";
+        button.setAttribute("aria-label", "코드 복사");
+
+        const copyIcon = `
+            <svg width="13" height="13"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="1.8"
+                 stroke-linecap="round"
+                 stroke-linejoin="round">
+                <rect x="8" y="8"
+                      width="12" height="12" rx="2"/>
+                <path d="M16 8V6a2 2 0 0 0-2-2H6
+                         a2 2 0 0 0-2 2v8
+                         a2 2 0 0 0 2 2h2"/>
+            </svg>
+            <span>코드 복사</span>
+        `;
+
+        button.innerHTML = copyIcon;
+
+        let resetTimer = null;
+
+        button.addEventListener("click", async () => {
+            clearTimeout(resetTimer);
+
+            try {
+                await copyCode(code.textContent);
+
+                button.textContent = "✓ 복사됨";
+                button.classList.add("copied");
+
+            } catch (error) {
+                button.textContent = "복사 실패";
+                button.classList.remove("copied");
+
+                console.warn(
+                    "[Mini-X Clipboard]",
+                    error.message
+                );
+            }
+
+            resetTimer = setTimeout(() => {
+                button.innerHTML = copyIcon;
+                button.classList.remove("copied");
+            }, 1500);
+        });
+
+        actions.appendChild(button);
+        pre.after(actions);
+    });
 }
 
 function addMessage(text, role = "user") {
@@ -925,10 +1058,7 @@ state.heartbeat = setInterval(() => {
                                     return;
                                 }
 
-                                renderMarkdown(
-                                    element,
-                                    state.content
-                                );
+                                renderMarkdown(element, state.content, true);
 
                                 messages.scrollTop =
                                     messages.scrollHeight;
@@ -968,25 +1098,12 @@ state.heartbeat = setInterval(() => {
             );
         });
 
-const payload = globalThis.MiniXBudget.buildMessages({
+port.postMessage({
+    type: "CHAT",
     system: SYSTEM_PROMPT,
     history: conversation,
     question: text,
     context
-});
-
-console.info(
-    "[Mini-X Budget]",
-    "Estimated input tokens:",
-    payload.estimatedTokens,
-    "Max output tokens:",
-    payload.maxTokens
-);
-
-port.postMessage({
-    type: "CHAT",
-    messages: payload.messages,
-    maxTokens: payload.maxTokens
 });
     } catch (error) {
         finishStream(
