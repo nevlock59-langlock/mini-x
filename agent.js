@@ -131,12 +131,13 @@ async function retrieveContext(question, context, signal) {
     };
 }
 
-async function runAgent(request, signal, onDelta) {
+async function runAgent(request, signal, onDelta, onContext = () => {}) {
     const {
         system,
         history,
         question,
-        context
+        context,
+        image
     } = request;
 
     const retrievedContext = await retrieveContext(
@@ -156,6 +157,9 @@ async function runAgent(request, signal, onDelta) {
         estimatedTokens: payload.estimatedTokens,
         maxTokens: payload.maxTokens
     });
+
+    onContext(payload.contextChars);
+    if (image) return chatWithVision(payload.messages, image, signal, onDelta, payload.maxTokens);
 
     return chatWithLLM(
         payload.messages,

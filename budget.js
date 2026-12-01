@@ -67,6 +67,7 @@
             content: question
         };
 
+        let contextChars = 0;
         let remaining =
             CONFIG.maxInputTokens
             - messageCost(systemMessage)
@@ -104,6 +105,7 @@
             );
 
             if (clipped) {
+                contextChars = clipped.length;
                 const previousCost =
                     messageCost(userMessage);
 
@@ -146,6 +148,7 @@
 
         return {
             messages,
+            contextChars,
             maxTokens: CONFIG.maxOutputTokens,
             estimatedTokens: messages.reduce(
                 (sum, message) =>

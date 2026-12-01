@@ -345,6 +345,41 @@ position: relative;
     flex-shrink: 0;
 }
 
+
+.mermaid-preview {
+    margin: 12px 0 8px;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    text-align: center;
+}
+
+.mermaid-preview img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto;
+}
+
+.mermaid-status {
+    color: var(--muted);
+    font-size: 11px;
+    padding: 6px 0;
+}
+
+.mermaid-source {
+    margin: 4px 0 8px;
+}
+
+.mermaid-source summary {
+    color: var(--muted);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 4px 0;
+}
+
 </style>
 
         <div class="panel">
@@ -378,8 +413,8 @@ position: relative;
 
                 <div class="actions">
 <button id="capture"
-        title="현재 화면 정보 수집"
-        aria-label="현재 화면 정보 수집">
+        title="화면 이미지 캡처"
+        aria-label="화면 이미지 캡처">
     <svg width="20" height="20"
          viewBox="0 0 24 24"
          fill="none"
@@ -413,7 +448,7 @@ position: relative;
             </div>
 
             <div class="footer">
-                Mini-X · v0.5.0
+                <label><input id="auto-context" type="checkbox" checked> 페이지 텍스트 자동 수집</label> · v0.5.0
             </div>
         </div>
     `;
@@ -684,6 +719,165 @@ for (const direction of resizeDirections) {
 
 
     
+
+// ========================================
+// Mermaid rendering
+// ========================================
+
+let mermaidCounter = 0;
+let mermaidQueue = Promise.resolve();
+
+function renderMermaidBlock(code) {
+    const pre = code.parentElement;
+    const source = code.textContent.trim();
+
+    if (!pre || !source) return;
+
+    const engine = globalThis.mermaid;
+
+    if (typeof engine?.render !== "function") {
+        console.warn("[Mini-X] Mermaid unavailable");
+        return;
+    }
+
+    // Initial supported diagram types.
+    if (!/^(graph|flowchart|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|gantt|pie)\b/i.test(source)) {
+        return;
+    }
+
+    // Reject configuration directives and external resources.
+    if (
+        source.length > 12000 ||
+        /%%\s*\{|^\s*---|https?:|javascript:|data:|@import|url\s*\(|<|>|^\s*click\b/im.test(
+            source.replace(/-->|==>|-\.->|->>|-->>|->|--x|--o|<-->|<--|<\|--|--\|>/g, "")
+        )
+    ) {
+        console.warn("[Mini-X] Mermaid source rejected");
+        return;
+    }
+
+    const preview = document.createElement("div");
+    preview.className = "mermaid-preview";
+
+    const status = document.createElement("div");
+    status.className = "mermaid-status";
+    status.textContent = "다이어그램 생성 중...";
+
+    preview.appendChild(status);
+    pre.before(preview);
+
+    mermaidQueue = mermaidQueue
+        .catch(() => {})
+        .then(async () => {
+            if (!pre.isConnected) return;
+
+            try {
+                const dark = matchMedia(
+                    "(prefers-color-scheme: dark)"
+                ).matches;
+
+                engine.initialize({
+                    startOnLoad: false,
+                    securityLevel: "strict",
+                    suppressErrorRendering: true,
+                    htmlLabels: false,
+                    theme: dark ? "dark" : "default",
+                    fontFamily: "Segoe UI, sans-serif",
+                    maxTextSize: 12000,
+                    maxEdges: 100,
+                    flowchart: {
+                        htmlLabels: false,
+                        useMaxWidth: true
+                    }
+                });
+
+                const id =
+                    "minix-diagram-" +
+                    Date.now() + "-" +
+                    (++mermaidCounter);
+
+                const result = await engine.render(
+                    id,
+                    source
+                );
+
+                const cleanSvg = DOMPurify.sanitize(
+                    result.svg,
+                    {
+                        USE_PROFILES: {
+                            svg: true,
+                            svgFilters: true
+                        },
+                        FORBID_TAGS: [
+                            "script",
+                            "foreignObject",
+                            "image",
+                            "a"
+                        ]
+                    }
+                );
+
+                if (!pre.isConnected) {
+                    preview.remove();
+                    return;
+                }
+
+                // Display SVG as an image, not live page markup.
+                const blob = new Blob(
+                    [cleanSvg],
+                    { type: "image/svg+xml;charset=utf-8" }
+                );
+
+                const url = URL.createObjectURL(blob);
+                const image = document.createElement("img");
+
+                image.alt = "Mermaid diagram";
+
+                image.onload = () => {
+                    URL.revokeObjectURL(url);
+
+                    const details =
+                        document.createElement("details");
+
+                    details.className = "mermaid-source";
+
+                    const summary =
+                        document.createElement("summary");
+
+                    summary.textContent = "Mermaid 원본 보기";
+
+                    pre.before(details);
+                    details.appendChild(summary);
+                    details.appendChild(pre);
+
+                    messages.scrollTop =
+                        messages.scrollHeight;
+                };
+
+                image.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    preview.remove();
+
+                    console.warn(
+                        "[Mini-X] Mermaid image load failed"
+                    );
+                };
+
+                preview.replaceChildren(image);
+                image.src = url;
+
+            } catch (error) {
+                preview.remove();
+
+                console.warn(
+                    "[Mini-X Mermaid]",
+                    error.message
+                );
+            }
+        });
+}
+
+
 // Safe message rendering
 async function copyCode(text) {
     if (navigator.clipboard && window.isSecureContext) {
@@ -732,7 +926,7 @@ function renderMarkdown(element, text, streaming = false) {
                 "table", "thead", "tbody",
                 "tr", "th", "td", "hr", "a"
             ],
-            ALLOWED_ATTR: ["href", "title", "start"]
+            ALLOWED_ATTR: ["href", "title", "start", "class"]
         }
     );
 
@@ -797,6 +991,11 @@ function renderMarkdown(element, text, streaming = false) {
 
         actions.appendChild(button);
         pre.after(actions);
+
+        if (code.classList.contains("language-mermaid")) {
+            renderMermaidBlock(code);
+        }
+
     });
 }
 
@@ -865,6 +1064,13 @@ that can optionally see the user's current webpage.
   unless it is relevant.
 - Use Markdown when it improves readability.
 - Do not use raw HTML or SVG in responses.
+- Use fenced mermaid code blocks for diagrams
+  when they improve the answer.
+- Always close Mermaid code fences.
+- Use simple Mermaid syntax.
+- Do not use external images, links, click
+  callbacks, or configuration directives.
+
 
 ## Examples
 
@@ -970,22 +1176,22 @@ function stopGeneration() {
 
 
 function send() {
-    const text = input.value.trim();
+    const text = input.value.trim() || (pageImage ? "이 이미지를 설명해 줘." : "");
 
-    if (!text || isGenerating) return;
+    if ((!text && !pageImage) || isGenerating || capturing) return;
 
-    const context = pageContext;
+    let context = null;
+    try { if (autoContext.checked) context = globalThis.MiniXContext.collect(); } catch (error) { console.warn("[Mini-X] Context collection failed", error.message); }
+    const image = pageImage;
 
-    if (context) {
-        messages.appendChild(
-            makeContextCard(context, true)
-        );
-    }
+    const contextCard = context ? makeContextCard(context, true) : null;
+    if (contextCard) messages.appendChild(contextCard);
 
+    if (image) messages.appendChild(makeImageCard(image, true));
     addMessage(text, "user");
 
     input.value = "";
-    pageContext = null;
+    pageImage = null;
     renderAttachment();
 
     const userMessage = {
@@ -1005,6 +1211,7 @@ const state = {
     port: null,
     element,
     userMessage,
+    contextCard,
     content: "",
     renderFrame: null,
     heartbeat: null
@@ -1039,6 +1246,9 @@ state.heartbeat = setInterval(() => {
             if (activeStream !== state) return;
 
             switch (event.type) {
+                case "CONTEXT":
+                    if (state.contextCard) state.contextCard.querySelector(".context-meta").textContent = `Page context · 수집 ${context.text.length.toLocaleString()}자 · 컨텍스트 전달 ${event.contextChars.toLocaleString()}자`;
+                    break;
                 case "DELTA":
                     if (typeof event.content !== "string") {
                         return;
@@ -1103,7 +1313,8 @@ port.postMessage({
     system: SYSTEM_PROMPT,
     history: conversation,
     question: text,
-    context
+    context,
+    image
 });
     } catch (error) {
         finishStream(
@@ -1140,45 +1351,69 @@ input.addEventListener("keydown", (event) => {
     send();
 });;
 
-let pageContext = null;
+let pageImage = null;
+let capturing = false;
+const autoContext = shadow.getElementById("auto-context");
 const attachment = shadow.getElementById("attachment");
-
-function makeContextCard(context, sent = false) {
+const captureButton = shadow.getElementById("capture");
+function makeContextCard(context) {
+    const card = document.createElement("div");
+    card.className = "context-card sent";
+    const info = document.createElement("div");
+    info.className = "context-info";
+    const title = document.createElement("div");
+    title.className = "context-title";
+    title.textContent = context.title || "현재 페이지";
+    const meta = document.createElement("div");
+    meta.className = "context-meta";
+    meta.textContent = `Page context · 자동 수집 ${context.text.length.toLocaleString()}자`;
+    info.append(title, meta);
+    card.append(info);
+    return card;
+}
+function makeImageCard(image, sent = false) {
     const card = document.createElement("div");
     card.className = "context-card" + (sent ? " sent" : "");
-    card.innerHTML = `<span class="context-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7V4H7 M17 4H20V7 M20 17V20H17 M7 20H4V17"/></svg></span><div class="context-info"><div class="context-title"></div><div class="context-meta"></div></div>`;
-    card.querySelector(".context-title").textContent = context.title || "현재 페이지";
-    card.querySelector(".context-title").title = context.title || "현재 페이지";
-    card.querySelector(".context-meta").textContent = `Page context · ${context.text.length.toLocaleString()}자`;
-    if (sent) {
-        const arrow = document.createElement("span");
-        arrow.className = "context-arrow";
-        arrow.textContent = "↗";
-        arrow.title = "질문에 포함된 컨텍스트";
-        card.appendChild(arrow);
-    } else {
+    const img = document.createElement("img");
+    img.src = image;
+    img.alt = "화면 캡처";
+    img.style.cssText = "width:100px;max-height:80px;object-fit:contain;border-radius:6px";
+    const label = document.createElement("span");
+    label.textContent = "화면 이미지";
+    card.append(img, label);
+    if (!sent) {
         const remove = document.createElement("button");
         remove.textContent = "×";
-        remove.title = "첨부 제거";
-        remove.setAttribute("aria-label", "첨부 제거");
-        remove.onclick = () => { pageContext = null; renderAttachment(); };
-        card.appendChild(remove);
+        remove.title = "이미지 제거";
+        remove.onclick = () => { pageImage = null; renderAttachment(); };
+        card.append(remove);
     }
     return card;
 }
-
 function renderAttachment() {
     attachment.replaceChildren();
-    if (pageContext) attachment.appendChild(makeContextCard(pageContext));
-    shadow.getElementById("capture").style.color = pageContext ? "var(--accent)" : "";
+    if (pageImage) attachment.appendChild(makeImageCard(pageImage));
+    captureButton.style.color = pageImage ? "var(--accent)" : "";
 }
-
-shadow.getElementById("capture").onclick = () => {
+captureButton.onclick = async () => {
+    if (capturing || isGenerating) return;
+    capturing = true;
+    captureButton.disabled = true;
+    const old = host.style.getPropertyValue("visibility");
+    const priority = host.style.getPropertyPriority("visibility");
     try {
-        pageContext = globalThis.MiniXContext.collect();
+        host.style.setProperty("visibility", "hidden", "important");
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const result = await chrome.runtime.sendMessage({type: "MINIX_CAPTURE"});
+        if (!result?.image) throw new Error(result?.error || "Capture failed");
+        pageImage = result.image;
         renderAttachment();
     } catch (error) {
-        addMessage(`수집 실패: ${error.message}`, "assistant");
+        addMessage(`캡처 실패: ${error.message}`, "user");
+    } finally {
+        host.style.setProperty("visibility", old, priority);
+        capturing = false;
+        captureButton.disabled = false;
     }
 };
 })();

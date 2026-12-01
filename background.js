@@ -15,6 +15,7 @@ chrome.action.onClicked.addListener(async (tab) => {
             files: [
                 "lib/marked.umd.js",
                 "lib/purify.min.js",
+		"lib/mermaid.min.js",
                 "context.js",
                 "overlay.js"
             ]
@@ -70,7 +71,8 @@ chrome.runtime.onConnect.addListener((port) => {
                 (delta) => emit({
                     type: "DELTA",
                     content: delta
-                })
+                }),
+                (contextChars) => emit({type:"CONTEXT", contextChars})
             );
 
             emit({ type: "DONE" });
@@ -84,4 +86,21 @@ chrome.runtime.onConnect.addListener((port) => {
             });
         }
     });
+});
+
+chrome.runtime.onMessage.addListener((request, sender, respond) => {
+    if (request.type !== "MINIX_CAPTURE") return;
+    (async () => {
+        const tab = sender.tab;
+        if (!tab?.id || sender.frameId !== 0) throw new Error("Invalid capture source");
+        const check = async () => {
+            const [active] = await chrome.tabs.query({active:true, windowId:tab.windowId});
+            if (active?.id !== tab.id) throw new Error("Active tab changed");
+        };
+        await check();
+        const image = await chrome.tabs.captureVisibleTab(tab.windowId, {format:"jpeg", quality:85});
+        await check();
+        respond({image});
+    })().catch(error => respond({error:error.message}));
+    return true;
 });

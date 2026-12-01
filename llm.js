@@ -2,6 +2,7 @@
 const LLM_CONFIG = {
     endpoint: "http://localhost:11434/v1/chat/completions",
     model: "qwen3.5:4b",
+    visionModel: "qwen3-vl:2b-instruct",
     temperature: 0.3,
 
     thinking_tokens: 256,
@@ -15,7 +16,8 @@ async function streamCompletion(
     signal,
     onDelta,
     maxTokens,
-    thinking
+    thinking,
+    model = LLM_CONFIG.model
 ) {
     const startedAt = performance.now();
 
@@ -29,7 +31,7 @@ async function streamCompletion(
             },
 
             body: JSON.stringify({
-                model: LLM_CONFIG.model,
+                model,
                 temperature: LLM_CONFIG.temperature,
                 messages,
                 max_tokens: maxTokens,
@@ -280,4 +282,13 @@ async function chatWithLLM(
     }
 
     return first.content + second.content;
+}
+
+async function chatWithVision(messages, image, signal, onDelta, maxTokens) {
+    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(image)) throw new Error("Invalid screenshot");
+    const last = messages.at(-1);
+    const multimodal = [...messages.slice(0,-1), {role:"user", content:[{type:"text",text:last.content},{type:"image_url",image_url:{url:image}}]}];
+    const result = await streamCompletion(multimodal, AbortSignal.any([signal, AbortSignal.timeout(LLM_CONFIG.timeout_ms)]), onDelta, maxTokens, false, LLM_CONFIG.visionModel);
+    if (!result.content.trim()) throw new Error("Empty vision response");
+    return result.content;
 }

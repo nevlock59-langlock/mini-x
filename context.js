@@ -4,9 +4,10 @@
         const host = document.getElementById("mini-x-host");
 
         // Mini-X 자체를 수집 대상에서 제외
-        const wasHidden = host?.hidden;
+        const oldDisplay = host?.style.getPropertyValue("display");
+        const priority = host?.style.getPropertyPriority("display");
 
-        if (host) host.hidden = true;
+        if (host) host.style.setProperty("display", "none", "important");
 
         try {
             const selection = window.getSelection()
@@ -49,7 +50,7 @@
             };
 
         } finally {
-            if (host) host.hidden = wasHidden;
+            if (host) host.style.setProperty("display", oldDisplay, priority);
         }
     }
 
