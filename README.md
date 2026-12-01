@@ -51,11 +51,11 @@ No build step required.
 ## Roadmap
 
 
-- [V] Streaming responses
-- [V] Context budget management
+- [x] Streaming responses
+- [x] Context budget management
 - [ ] New conversation
 - [ ] Configurable API endpoints and models
-- [V] Screenshot and vision support
+- [x] Screenshot and vision support
 - [ ] Site-specific context adapters
 
 
