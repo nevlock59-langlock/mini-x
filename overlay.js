@@ -370,7 +370,7 @@
             </div>
 
             <div class="footer">
-                Mini-X · v0.4.2
+                Mini-X · v0.5.0
             </div>
         </div>
     `;
@@ -436,27 +436,42 @@
     });
 
     // Safe message rendering
+function renderMarkdown(element, text) {
+    element.innerHTML = DOMPurify.sanitize(
+        marked.parse(text),
+        {
+            ALLOWED_TAGS: [
+                "p", "br", "strong", "em", "del",
+                "h1", "h2", "h3", "h4", "h5", "h6",
+                "ul", "ol", "li",
+                "pre", "code", "blockquote",
+                "table", "thead", "tbody",
+                "tr", "th", "td", "hr", "a"
+            ],
+            ALLOWED_ATTR: ["href", "title", "start"]
+        }
+    );
+}
+
 function addMessage(text, role = "user") {
     const message = document.createElement("div");
     message.className = `message ${role}`;
 
     if (role === "assistant") {
-        message.innerHTML = DOMPurify.sanitize(
-            marked.parse(text),
-            { FORBID_TAGS: ["img", "iframe", "form", "style"] }
-        );
+        renderMarkdown(message, text);
     } else {
         message.textContent = text;
     }
 
     messages.appendChild(message);
     messages.scrollTop = messages.scrollHeight;
+
+    return message;
 }
 
 const conversation = [];
 let isGenerating = false;
-let activeRequestId = null;
-let activeLoading = null;
+let activeStream = null;
 
 const sendButton = shadow.getElementById("send");
 const SEND_ICON = sendButton.innerHTML;
@@ -531,40 +546,79 @@ function setGenerating(value) {
     );
 }
 
-function stopGeneration() {
-    const requestId = activeRequestId;
+function finishStream(state, status, error = "") {
+    if (activeStream !== state) return;
 
-    if (!requestId) return;
+    activeStream = null;
 
-    activeRequestId = null;
+    if (state.renderFrame !== null) {
+        cancelAnimationFrame(state.renderFrame);
+    }
 
-    if (activeLoading) {
-        activeLoading.className = "stopped";
-        activeLoading.textContent = "응답 생성 중지됨";
-        activeLoading = null;
+    if (state.content) {
+        state.element.className = "message assistant";
+
+        renderMarkdown(
+            state.element,
+            state.content
+        );
+
+        conversation.push(
+            state.userMessage,
+            {
+                role: "assistant",
+                content: state.content
+            }
+        );
+    } else {
+        state.element.remove();
+    }
+
+    if (status !== "DONE") {
+        const notice = document.createElement("div");
+        notice.className = "stopped";
+
+        notice.textContent = status === "STOPPED"
+            ? "응답 생성 중지됨"
+            : `⚠️ AI 연결 실패: ${error}`;
+
+        messages.appendChild(notice);
+    }
+
+    if (state.port) {
+        try {
+            state.port.disconnect();
+        } catch {}
     }
 
     setGenerating(false);
 
-    chrome.runtime.sendMessage({
-        type: "MINIX_STOP",
-        requestId
-    }).catch(error => {
-        console.warn("Mini-X stop:", error);
-    });
-
+    messages.scrollTop = messages.scrollHeight;
     input.focus();
 }
 
-async function send() {
+
+function stopGeneration() {
+    const state = activeStream;
+
+    if (!state) return;
+
+    if (state.port) {
+        try {
+            state.port.postMessage({
+                type: "STOP"
+            });
+        } catch {}
+    }
+
+    finishStream(state, "STOPPED");
+}
+
+
+function send() {
     const text = input.value.trim();
 
     if (!text || isGenerating) return;
-
-    const requestId = crypto.randomUUID();
-    activeRequestId = requestId;
-
-    setGenerating(true);
 
     const context = pageContext;
 
@@ -589,20 +643,101 @@ async function send() {
         content: userContent
     };
 
-    const loading = document.createElement("div");
+    const element = document.createElement("div");
 
-    loading.className = "message assistant loading";
-    loading.textContent = "생각하는 중";
+    element.className = "message assistant loading";
+    element.textContent = "생각하는 중";
 
-    activeLoading = loading;
-
-    messages.appendChild(loading);
+    messages.appendChild(element);
     messages.scrollTop = messages.scrollHeight;
 
+    const state = {
+        port: null,
+        element,
+        userMessage,
+        content: "",
+        renderFrame: null
+    };
+
+    activeStream = state;
+
+    setGenerating(true);
+
     try {
-        const result = await chrome.runtime.sendMessage({
-            type: "MINIX_CHAT",
-            requestId,
+        const port = chrome.runtime.connect({
+            name: "MINIX_STREAM"
+        });
+
+        state.port = port;
+
+        port.onMessage.addListener((event) => {
+            if (activeStream !== state) return;
+
+            switch (event.type) {
+                case "DELTA":
+                    if (typeof event.content !== "string") {
+                        return;
+                    }
+
+                    state.content += event.content;
+
+                    element.className =
+                        "message assistant";
+
+                    if (state.renderFrame === null) {
+                        state.renderFrame =
+                            requestAnimationFrame(() => {
+                                state.renderFrame = null;
+
+                                if (activeStream !== state) {
+                                    return;
+                                }
+
+                                renderMarkdown(
+                                    element,
+                                    state.content
+                                );
+
+                                messages.scrollTop =
+                                    messages.scrollHeight;
+                            });
+                    }
+
+                    break;
+
+                case "DONE":
+                    finishStream(state, "DONE");
+                    break;
+
+                case "STOPPED":
+                    finishStream(state, "STOPPED");
+                    break;
+
+                case "ERROR":
+                    finishStream(
+                        state,
+                        "ERROR",
+                        event.error || "Unknown error"
+                    );
+                    break;
+            }
+        });
+
+        port.onDisconnect.addListener(() => {
+            const error =
+                chrome.runtime.lastError?.message;
+
+            if (activeStream !== state) return;
+
+            finishStream(
+                state,
+                "ERROR",
+                error || "Stream disconnected"
+            );
+        });
+
+        port.postMessage({
+            type: "CHAT",
             messages: [
                 {
                     role: "system",
@@ -613,49 +748,14 @@ async function send() {
             ]
         });
 
-        // Ignore responses from cancelled requests
-        if (activeRequestId !== requestId) return;
-
-        if (!result?.ok) {
-            throw new Error(
-                result?.error || "응답을 받지 못했습니다."
-            );
-        }
-
-        conversation.push(
-            userMessage,
-            {
-                role: "assistant",
-                content: result.content
-            }
-        );
-
-        loading.remove();
-
-        addMessage(result.content, "assistant");
-
     } catch (error) {
-        if (activeRequestId !== requestId) return;
-
-        loading.remove();
-
-        addMessage(
-            `⚠️ AI 연결 실패: ${error.message}`,
-            "assistant"
+        finishStream(
+            state,
+            "ERROR",
+            error.message
         );
-
-    } finally {
-        if (activeRequestId === requestId) {
-            activeRequestId = null;
-            activeLoading = null;
-
-            setGenerating(false);
-            input.focus();
-        }
     }
 }
-
-
 
 sendButton.onclick = () => {
     if (isGenerating) {

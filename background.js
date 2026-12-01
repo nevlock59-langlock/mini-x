@@ -1,7 +1,5 @@
 importScripts("llm.js");
 
-const activeRequests = new Map();
-
 chrome.action.onClicked.addListener(async (tab) => {
     if (!tab.id) return;
 
@@ -20,50 +18,65 @@ chrome.action.onClicked.addListener(async (tab) => {
     }
 });
 
-chrome.runtime.onMessage.addListener(
-    (request, sender, sendResponse) => {
+chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== "MINIX_STREAM") return;
 
-        const key = `${sender.tab?.id}:${sender.frameId}:${request.requestId}`;
+    const controller = new AbortController();
 
-        // Stop generation
-        if (request.type === "MINIX_STOP") {
-            const controller = activeRequests.get(key);
+    let connected = true;
+    let started = false;
 
-            if (controller) {
-                controller.abort();
-            }
+    function emit(message) {
+        if (!connected) return;
 
-            sendResponse({
-                ok: true,
-                stopped: Boolean(controller)
-            });
+        try {
+            port.postMessage(message);
+        } catch {
+            connected = false;
+            controller.abort();
+        }
+    }
+
+    port.onDisconnect.addListener(() => {
+        connected = false;
+        controller.abort();
+    });
+
+    port.onMessage.addListener(async (request) => {
+        if (request.type === "STOP") {
+            controller.abort();
             return;
         }
 
-        if (request.type !== "MINIX_CHAT") return;
+        if (request.type !== "CHAT" || started) {
+            return;
+        }
 
-        const controller = new AbortController();
+        started = true;
 
-        activeRequests.set(key, controller);
+        try {
+            await chatWithLLM(
+                request.messages,
+                controller.signal,
+                (delta) => {
+                    emit({
+                        type: "DELTA",
+                        content: delta
+                    });
+                }
+            );
 
-        chatWithLLM(request.messages, controller.signal)
-            .then(content => {
-                sendResponse({
-                    ok: true,
-                    content
-                });
-            })
-            .catch(error => {
-                sendResponse({
-                    ok: false,
-                    aborted: controller.signal.aborted,
-                    error: error.message
-                });
-            })
-            .finally(() => {
-                activeRequests.delete(key);
+            emit({
+                type: "DONE"
             });
 
-        return true;
-    }
-);
+        } catch (error) {
+            emit({
+                type: controller.signal.aborted
+                    ? "STOPPED"
+                    : "ERROR",
+                error: error.message
+            });
+        }
+    });
+});
