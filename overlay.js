@@ -5,21 +5,29 @@
     // Toggle existing overlay
     const existing = document.getElementById(ID);
 
-    if (existing) {
-        existing.hidden = !existing.hidden;
-        return;
-    }
+if (existing) {
+    const isHidden = existing.style.display === "none";
+
+    existing.style.setProperty(
+        "display",
+        isHidden ? "block" : "none",
+        "important"
+    );
+
+    return;
+}
 
     const host = document.createElement("div");
     host.id = ID;
 
-    host.style.cssText = `
-        all: initial;
-        position: fixed;
-        right: 24px;
-        bottom: 24px;
-        z-index: 2147483647;
-    `;
+host.style.cssText = `
+    all: initial;
+    position: fixed;
+    display: block;
+    right: 24px;
+    bottom: 24px;
+    z-index: 2147483647;
+`;
 
     document.documentElement.appendChild(host);
 
@@ -27,7 +35,7 @@
 
     shadow.innerHTML = `
         <style>
-            :host {
+:host {
                 color-scheme: light dark;
 
                 --bg: #ffffff;
@@ -383,7 +391,7 @@ position: relative;
 
     // Close
     shadow.getElementById("close").onclick = () => {
-        host.hidden = true;
+        host.style.setProperty("display", "none", "important");
     };
 
     // Minimize
