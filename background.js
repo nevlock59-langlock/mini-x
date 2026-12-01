@@ -10,6 +10,7 @@ chrome.action.onClicked.addListener(async (tab) => {
                 "lib/marked.umd.js",
                 "lib/purify.min.js",
                 "context.js",
+                "budget.js",
                 "overlay.js"
             ]
         });
@@ -43,11 +44,20 @@ chrome.runtime.onConnect.addListener((port) => {
     });
 
     port.onMessage.addListener(async (request) => {
+
+        // Heartbeat
+        if (request.type === "PING") {
+            emit({ type: "PONG" });
+            return;
+        }
+
+        // Cancellation
         if (request.type === "STOP") {
             controller.abort();
             return;
         }
 
+        // Prevent duplicate requests
         if (request.type !== "CHAT" || started) {
             return;
         }
@@ -63,7 +73,8 @@ chrome.runtime.onConnect.addListener((port) => {
                         type: "DELTA",
                         content: delta
                     });
-                }
+                },
+                request.maxTokens
             );
 
             emit({

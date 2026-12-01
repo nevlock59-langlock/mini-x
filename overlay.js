@@ -74,7 +74,8 @@
 
                 font: 14px "Segoe UI", sans-serif;
 
-                resize: both;
+resize: none;
+position: relative;
                 overflow: hidden;
             }
 
@@ -435,6 +436,211 @@
         header.addEventListener("pointercancel", stop);
     });
 
+
+// ========================================
+// Eight-direction window resizing
+// ========================================
+
+const resizeDirections = [
+    "n", "s", "e", "w",
+    "ne", "nw", "se", "sw"
+];
+
+const resizeStyle = document.createElement("style");
+
+resizeStyle.textContent = `
+    .resize-handle {
+        position: absolute;
+        z-index: 100;
+        touch-action: none;
+        user-select: none;
+    }
+
+    .resize-n, .resize-s {
+        left: 10px;
+        right: 10px;
+        height: 6px;
+        cursor: ns-resize;
+    }
+
+    .resize-n { top: 0; }
+    .resize-s { bottom: 0; }
+
+    .resize-e, .resize-w {
+        top: 10px;
+        bottom: 10px;
+        width: 6px;
+        cursor: ew-resize;
+    }
+
+    .resize-e { right: 0; }
+    .resize-w { left: 0; }
+
+    .resize-ne, .resize-nw,
+    .resize-se, .resize-sw {
+        width: 12px;
+        height: 12px;
+    }
+
+    .resize-ne {
+        top: 0;
+        right: 0;
+        cursor: nesw-resize;
+    }
+
+    .resize-nw {
+        top: 0;
+        left: 0;
+        cursor: nwse-resize;
+    }
+
+    .resize-se {
+        bottom: 0;
+        right: 0;
+        cursor: nwse-resize;
+    }
+
+    .resize-sw {
+        bottom: 0;
+        left: 0;
+        cursor: nesw-resize;
+    }
+
+    .resize-handle:hover {
+        background: var(--accent);
+        opacity: .35;
+    }
+
+    .minimized .resize-handle {
+        display: none;
+    }
+`;
+
+shadow.appendChild(resizeStyle);
+
+for (const direction of resizeDirections) {
+    const handle = document.createElement("div");
+
+    handle.className =
+        "resize-handle resize-" + direction;
+
+    panel.appendChild(handle);
+
+    handle.addEventListener("pointerdown", event => {
+        if (event.button !== 0) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        const rect = panel.getBoundingClientRect();
+
+        const startX = event.clientX;
+        const startY = event.clientY;
+
+        const minWidth = Math.min(
+            280, window.innerWidth
+        );
+
+        const minHeight = Math.min(
+            260, window.innerHeight
+        );
+
+        const clamp = (value, min, max) =>
+            Math.max(min, Math.min(max, value));
+
+        // Convert to explicit top-left positioning.
+        host.style.left = rect.left + "px";
+        host.style.top = rect.top + "px";
+        host.style.right = "auto";
+        host.style.bottom = "auto";
+
+        panel.style.width = rect.width + "px";
+        panel.style.height = rect.height + "px";
+
+        panel.style.maxWidth = "none";
+        panel.style.maxHeight = "none";
+
+        handle.setPointerCapture(event.pointerId);
+
+        function move(e) {
+            if (e.pointerId !== event.pointerId) return;
+
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            let left = rect.left;
+            let top = rect.top;
+            let right = rect.right;
+            let bottom = rect.bottom;
+
+            if (direction.includes("w")) {
+                left = clamp(
+                    rect.left + dx,
+                    0,
+                    rect.right - minWidth
+                );
+            }
+
+            if (direction.includes("e")) {
+                right = clamp(
+                    rect.right + dx,
+                    rect.left + minWidth,
+                    window.innerWidth
+                );
+            }
+
+            if (direction.includes("n")) {
+                top = clamp(
+                    rect.top + dy,
+                    0,
+                    rect.bottom - minHeight
+                );
+            }
+
+            if (direction.includes("s")) {
+                bottom = clamp(
+                    rect.bottom + dy,
+                    rect.top + minHeight,
+                    window.innerHeight
+                );
+            }
+
+            host.style.left = left + "px";
+            host.style.top = top + "px";
+
+            panel.style.width =
+                (right - left) + "px";
+
+            panel.style.height =
+                (bottom - top) + "px";
+        }
+
+        function stop() {
+            handle.removeEventListener(
+                "pointermove", move
+            );
+
+            handle.removeEventListener(
+                "pointerup", stop
+            );
+
+            handle.removeEventListener(
+                "pointercancel", stop
+            );
+
+            handle.removeEventListener(
+                "lostpointercapture", stop
+            );
+        }
+
+        handle.addEventListener("pointermove", move);
+        handle.addEventListener("pointerup", stop);
+        handle.addEventListener("pointercancel", stop);
+        handle.addEventListener("lostpointercapture", stop);
+    });
+}
+
+
     // Safe message rendering
 function renderMarkdown(element, text) {
     element.innerHTML = DOMPurify.sanitize(
@@ -472,6 +678,8 @@ function addMessage(text, role = "user") {
 const conversation = [];
 let isGenerating = false;
 let activeStream = null;
+
+
 
 const sendButton = shadow.getElementById("send");
 const SEND_ICON = sendButton.innerHTML;
@@ -550,6 +758,11 @@ function finishStream(state, status, error = "") {
     if (activeStream !== state) return;
 
     activeStream = null;
+
+    if (state.heartbeat !== null) {
+        clearInterval(state.heartbeat);
+        state.heartbeat = null;
+    }
 
     if (state.renderFrame !== null) {
         cancelAnimationFrame(state.renderFrame);
@@ -634,14 +847,10 @@ function send() {
     pageContext = null;
     renderAttachment();
 
-    const userContent = context
-        ? `[웹페이지 컨텍스트]\n${JSON.stringify(context)}\n\n[사용자 질문]\n${text}`
-        : text;
-
     const userMessage = {
-        role: "user",
-        content: userContent
-    };
+    role: "user",
+    content: text
+};
 
     const element = document.createElement("div");
 
@@ -651,13 +860,14 @@ function send() {
     messages.appendChild(element);
     messages.scrollTop = messages.scrollHeight;
 
-    const state = {
-        port: null,
-        element,
-        userMessage,
-        content: "",
-        renderFrame: null
-    };
+const state = {
+    port: null,
+    element,
+    userMessage,
+    content: "",
+    renderFrame: null,
+    heartbeat: null
+};
 
     activeStream = state;
 
@@ -669,6 +879,20 @@ function send() {
         });
 
         state.port = port;
+
+state.heartbeat = setInterval(() => {
+    if (activeStream !== state) return;
+
+    try {
+        port.postMessage({ type: "PING" });
+    } catch (error) {
+        finishStream(
+            state,
+            "ERROR",
+            error.message
+        );
+    }
+}, 10000);
 
         port.onMessage.addListener((event) => {
             if (activeStream !== state) return;
@@ -736,18 +960,26 @@ function send() {
             );
         });
 
-        port.postMessage({
-            type: "CHAT",
-            messages: [
-                {
-                    role: "system",
-                    content: SYSTEM_PROMPT
-                },
-                ...conversation,
-                userMessage
-            ]
-        });
+const payload = globalThis.MiniXBudget.buildMessages({
+    system: SYSTEM_PROMPT,
+    history: conversation,
+    question: text,
+    context
+});
 
+console.info(
+    "[Mini-X Budget]",
+    "Estimated input tokens:",
+    payload.estimatedTokens,
+    "Max output tokens:",
+    payload.maxTokens
+);
+
+port.postMessage({
+    type: "CHAT",
+    messages: payload.messages,
+    maxTokens: payload.maxTokens
+});
     } catch (error) {
         finishStream(
             state,
@@ -765,14 +997,23 @@ sendButton.onclick = () => {
     }
 };
 
-    input.addEventListener("keydown", (event) => {
-        if (event.isComposing) return;
+input.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter") return;
 
-        if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            send();
-        }
-    });
+    // Shift + Enter: 줄바꿈
+    if (event.shiftKey) return;
+
+    // 한글 IME 조합 중에는 전송하지 않음
+    if (event.isComposing) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    // 생성 중에는 추가 전송 방지
+    if (isGenerating) return;
+
+    send();
+});;
 
 let pageContext = null;
 const attachment = shadow.getElementById("attachment");

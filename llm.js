@@ -1,32 +1,50 @@
+
 const LLM_CONFIG = {
     endpoint: "http://localhost:11434/v1/chat/completions",
     model: "qwen3.5:4b",
     temperature: 0.3,
-    max_tokens: 4096
+
+    thinking_tokens: 256,
+    max_tokens: 512,
+
+    timeout_ms: 600000
 };
 
-async function chatWithLLM(messages, signal, onDelta) {
-    const response = await fetch(LLM_CONFIG.endpoint, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            ...LLM_CONFIG,
-            endpoint: undefined,
-            messages,
-            stream: true
-        }),
-        signal: AbortSignal.any([
-            signal,
-            AbortSignal.timeout(600000)
-        ])
-    });
+async function streamCompletion(
+    messages,
+    signal,
+    onDelta,
+    maxTokens,
+    thinking
+) {
+    const startedAt = performance.now();
+
+    const response = await fetch(
+        LLM_CONFIG.endpoint,
+        {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+                model: LLM_CONFIG.model,
+                temperature: LLM_CONFIG.temperature,
+                messages,
+                max_tokens: maxTokens,
+                reasoning_effort: thinking
+                    ? "low"
+                    : "none",
+                stream: true
+            }),
+
+            signal
+        }
+    );
 
     if (!response.ok) {
-        throw new Error(
-            `API ${response.status}: ${await response.text()}`
-        );
+        throw new Error(`API ${response.status}`);
     }
 
     if (!response.body) {
@@ -38,48 +56,71 @@ async function chatWithLLM(messages, signal, onDelta) {
 
     let buffer = "";
     let content = "";
+    let reasoning = "";
     let completed = false;
+    let finishReason = null;
 
     function processLine(line) {
         if (!line.startsWith("data:")) return;
 
         const data = line.slice(5).trim();
 
+        if (!data) return;
+
         if (data === "[DONE]") {
             completed = true;
             return;
         }
 
-        if (!data) return;
-
         const chunk = JSON.parse(data);
 
         if (chunk.error) {
-            throw new Error(
-                chunk.error.message || "Stream error"
-            );
+            throw new Error("Model stream error");
         }
 
         const choice = chunk.choices?.[0];
-        const delta = choice?.delta?.content;
 
-        if (typeof delta === "string" && delta) {
-            content += delta;
-            onDelta(delta);
+        if (!choice) return;
+
+        const delta = choice.delta || {};
+
+        // Collect reasoning privately.
+        const thought =
+            delta.reasoning_content ??
+            delta.reasoning ??
+            "";
+
+        if (typeof thought === "string") {
+            reasoning += thought;
         }
 
-        if (choice?.finish_reason) {
+        // Display only final answer content.
+        if (
+            typeof delta.content === "string" &&
+            delta.content
+        ) {
+            content += delta.content;
+            onDelta(delta.content);
+        }
+
+        if (choice.finish_reason) {
+            finishReason = choice.finish_reason;
             completed = true;
         }
     }
 
     try {
         while (!completed) {
-            const { done, value } = await reader.read();
+            const { done, value } =
+                await reader.read();
 
             if (done) {
                 buffer += decoder.decode();
-                if (buffer.trim()) processLine(buffer);
+
+                if (buffer.trim()) {
+                    processLine(buffer);
+                }
+
                 break;
             }
 
@@ -88,6 +129,7 @@ async function chatWithLLM(messages, signal, onDelta) {
             });
 
             const lines = buffer.split(/\r?\n/);
+
             buffer = lines.pop() || "";
 
             for (const line of lines) {
@@ -99,14 +141,143 @@ async function chatWithLLM(messages, signal, onDelta) {
             throw new Error("Stream interrupted");
         }
 
-        if (!content.trim()) {
-            throw new Error("Empty model response");
-        }
-
-        return content;
+        return {
+            content,
+            reasoning,
+            finishReason
+        };
 
     } finally {
+        console.info("[Mini-X Inference]", {
+            phase: thinking ? "thinking" : "answer",
+            maxTokens,
+            reasoningChars: reasoning.length,
+            answerChars: content.length,
+            finishReason,
+            elapsedSeconds: (
+                (performance.now() - startedAt) / 1000
+            ).toFixed(2)
+        });
+
         await reader.cancel().catch(() => {});
         reader.releaseLock();
     }
+}
+
+
+async function chatWithLLM(
+    messages,
+    signal,
+    onDelta,
+    maxTokens = LLM_CONFIG.max_tokens
+) {
+    const runtimeSignal = AbortSignal.any([
+        signal,
+        AbortSignal.timeout(
+            LLM_CONFIG.timeout_ms
+        )
+    ]);
+
+    // ========================================
+    // PASS 1: Bounded thinking
+    // ========================================
+
+    console.info("[Mini-X] Thinking started", {
+        budget: LLM_CONFIG.thinking_tokens
+    });
+
+    const first = await streamCompletion(
+        messages,
+        runtimeSignal,
+        onDelta,
+        LLM_CONFIG.thinking_tokens,
+        true
+    );
+
+    runtimeSignal.throwIfAborted();
+
+    // A complete answer was already generated.
+    if (
+        first.content.trim() &&
+        first.finishReason === "stop"
+    ) {
+        return first.content;
+    }
+
+    // ========================================
+    // PASS 2: Force final answer
+    // ========================================
+
+    console.info(
+        "[Mini-X] Switching to final answer",
+        {
+            reasoningChars: first.reasoning.length,
+            answerBudget: maxTokens,
+            finishReason: first.finishReason
+        }
+    );
+
+    const answerMessages = [
+        ...messages,
+
+        {
+            role: "assistant",
+            content:
+                "Preliminary analysis:\n" +
+                (first.reasoning || "(No analysis available)") +
+                (
+                    first.content
+                        ? "\n\nPartial answer:\n" +
+                          first.content
+                        : ""
+                )
+        },
+
+        {
+            role: "user",
+            content: first.content.trim()
+                ? (
+                    "Continue the partial answer. " +
+                    "Do not repeat existing text. " +
+                    "Use the preliminary analysis " +
+                    "as tentative reference. " +
+                    "Do not think further. " +
+                    "Output only the continuation."
+                )
+                : (
+                    "Answer my original request now. " +
+                    "Use the preliminary analysis " +
+                    "as tentative reference, not as " +
+                    "verified facts. " +
+                    "Do not think further. " +
+                    "Do not describe the analysis. " +
+                    "Provide only the final answer " +
+                    "in the language of my original request."
+                )
+        }
+    ];
+
+    const second = await streamCompletion(
+        answerMessages,
+        runtimeSignal,
+        onDelta,
+        maxTokens,
+        false
+    );
+
+    runtimeSignal.throwIfAborted();
+
+    if (!second.content.trim()) {
+        throw new Error(
+            "Final answer generation failed"
+        );
+    }
+
+    if (second.finishReason === "length") {
+        console.warn(
+            "[Mini-X] Answer token budget exhausted"
+        );
+    }
+
+    return first.content + second.content;
 }
