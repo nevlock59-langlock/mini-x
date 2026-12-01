@@ -1,0 +1,23 @@
+# Local configuration
+.env
+.env.*
+config.local.js
+settings.local.json
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Editor files
+.vscode/
+.idea/
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+*.zip
