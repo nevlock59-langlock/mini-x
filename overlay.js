@@ -423,6 +423,11 @@ position: relative;
         pointer-events: none;
     }
 
+        #minix-provider {display:inline-flex;align-items:center;justify-content:center;padding:5px;flex-shrink:0;}
+        #minix-provider svg {pointer-events:none;}
+        #minix-provider-panel {padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12px;line-height:1.8;flex-shrink:0;}
+        #minix-provider-panel[hidden], .minimized #minix-provider-panel {display:none!important;}
+        #minix-provider-open {border:1px solid var(--border);color:var(--accent);margin:5px 0;}
     </style>
 
         <div class="panel">
@@ -433,6 +438,9 @@ position: relative;
                 </span>
 
                 <div class="spacer"></div>
+                <button id="minix-provider" title="AI 연결 설정" aria-label="AI 연결 설정" aria-expanded="false">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 5H14M2 11H14"/><circle cx="6" cy="5" r="2" fill="var(--bg)"/><circle cx="10" cy="11" r="2" fill="var(--bg)"/></svg>
+                </button>
                 <button id="minix-about"
                         title="Mini-X 정보"
                         aria-label="Mini-X 정보">
@@ -460,6 +468,12 @@ position: relative;
                         title="닫기"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2 2L10 10M10 2L2 10"/></svg></button>
             </div>
 
+            <div id="minix-provider-panel" hidden>
+                <strong>AI 연결 설정</strong>
+                <div>Ollama · 현재 채팅 백엔드</div>
+                <button id="minix-provider-open">OpenRouter 연결 설정 ↗</button>
+                <div>실험 단계 · 채팅은 아직 Ollama 사용</div>
+            </div>
             <div class="messages">
                 <div class="welcome">
                     안녕하세요!<br>
@@ -519,6 +533,18 @@ position: relative;
     const header = shadow.querySelector(".header");
     const input = shadow.querySelector("textarea");
     const messages = shadow.querySelector(".messages");
+    const providerToggle = shadow.getElementById("minix-provider");
+    const providerPanel = shadow.getElementById("minix-provider-panel");
+    providerToggle.addEventListener("click", event => {
+        if (!event.isTrusted) return;
+        providerPanel.hidden = !providerPanel.hidden;
+        providerToggle.setAttribute("aria-expanded", String(!providerPanel.hidden));
+    });
+    shadow.getElementById("minix-provider-open").addEventListener("click", async event => {
+        if (!event.isTrusted) return;
+        try { await chrome.runtime.sendMessage({type:"MINIX_OPEN_PROVIDER_SETTINGS"}); }
+        catch { /* Extension may have been reloaded. */ }
+    });
 
     // ========================================
     // Mini-X About

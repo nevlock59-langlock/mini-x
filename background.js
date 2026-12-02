@@ -141,3 +141,66 @@ chrome.tabs.onUpdated.addListener((id,change,tab)=>{
     enqueue(async()=>{const key=await sessionKey(id,tab.url)+":ui";return (await chrome.storage.session.get(key))[key]?.open;}).then(open=>{if(open)return injectUI(id,true);}).catch(e=>console.debug("[Mini-X auto-open]",e.message));
 });
 chrome.tabs.onRemoved.addListener(id=>{enqueue(async()=>{const all=await chrome.storage.session.get(null);const keys=Object.keys(all).filter(k=>k.startsWith(SESSION_PREFIX+id+":"));if(keys.length)await chrome.storage.session.remove(keys);}).catch(()=>{});});
+
+
+// Experimental OpenRouter authentication. No inference routing in this phase.
+const OR_KEY = "minix:openrouter:session-key";
+let orBusy = false;
+function orRandom() {
+    return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function orConnect() {
+    if (orBusy) throw new Error("인증 진행 중입니다.");
+    orBusy = true;
+    try {
+        const verifier = orRandom();
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+        const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+            .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const callback = chrome.identity.getRedirectURL("openrouter/" + orRandom());
+        const auth = new URL("https://openrouter.ai/auth");
+        auth.search = new URLSearchParams({callback_url: callback, code_challenge: challenge, code_challenge_method: "S256"}).toString();
+        let result;
+        try { result = await chrome.identity.launchWebAuthFlow({url: auth.href, interactive: true}); }
+        catch { throw new Error("로그인이 취소되었거나 콜백을 받지 못했습니다."); }
+        const returned = new URL(result);
+        const expected = new URL(callback);
+        if (returned.origin !== expected.origin || returned.pathname !== expected.pathname)
+            throw new Error("OAuth 콜백 주소가 일치하지 않습니다.");
+        const code = returned.searchParams.get("code");
+        if (!code || returned.searchParams.get("error")) throw new Error("인증 코드가 없습니다.");
+        const response = await fetch("https://openrouter.ai/api/v1/auth/keys", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({code, code_verifier: verifier, code_challenge_method: "S256"}),
+            redirect: "error", credentials: "omit", signal: AbortSignal.timeout(30000)
+        });
+        if (!response.ok) throw new Error("키 교환 실패: HTTP " + response.status);
+        const data = await response.json();
+        if (typeof data.key !== "string" || !data.key) throw new Error("API 키가 반환되지 않았습니다.");
+        await chrome.storage.session.set({[OR_KEY]: data.key});
+    } finally { orBusy = false; }
+}
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+    if (msg?.type === "MINIX_OPEN_PROVIDER_SETTINGS") {
+        if (sender.id !== chrome.runtime.id || !sender.tab?.id || sender.frameId !== 0) return;
+        chrome.tabs.create({url: chrome.runtime.getURL("provider-settings.html")})
+            .then(() => respond({ok:true}), () => respond({ok:false,error:"설정 페이지를 열지 못했습니다."}));
+        return true;
+    }
+    if (! ["MINIX_OR_STATUS", "MINIX_OR_CONNECT", "MINIX_OR_DISCONNECT"].includes(msg?.type)) return;
+    // Only the extension-owned settings page may initiate authentication or manage keys.
+    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("provider-settings.html")) return;
+    (async () => {
+        if (msg.type === "MINIX_OR_CONNECT") {
+            if ((await chrome.storage.session.get(OR_KEY))[OR_KEY]) return {ok:true,connected:true};
+            await orConnect();
+        }
+        if (msg.type === "MINIX_OR_DISCONNECT") {
+            if (orBusy) throw new Error("인증 진행 중입니다.");
+            await chrome.storage.session.remove(OR_KEY);
+        }
+        return {ok:true,connected:!!(await chrome.storage.session.get(OR_KEY))[OR_KEY]};
+    })().then(respond, e => respond({ok:false,error:e.message}));
+    return true;
+});
