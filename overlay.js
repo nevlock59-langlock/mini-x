@@ -423,11 +423,24 @@ position: relative;
         pointer-events: none;
     }
 
-        #minix-provider {display:inline-flex;align-items:center;justify-content:center;padding:5px;flex-shrink:0;}
+        #minix-provider {display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;flex-shrink:0;}
         #minix-provider svg {pointer-events:none;}
-        #minix-provider-panel {padding:12px 16px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12px;line-height:1.8;flex-shrink:0;}
+        #minix-provider[aria-expanded="true"] {color:var(--accent);background:var(--surface);}
+        #minix-provider-panel {position:absolute;inset:0;z-index:501;background:rgba(0,0,0,.18);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;}
         #minix-provider-panel[hidden], .minimized #minix-provider-panel {display:none!important;}
-        #minix-provider-open {border:1px solid var(--border);color:var(--accent);margin:5px 0;}
+        .minix-provider-card {position:relative;width:min(310px,100%);max-height:100%;overflow:auto;box-sizing:border-box;padding:24px 20px 20px;border:1px solid var(--border);border-radius:16px;background:var(--bg);color:var(--text);box-shadow:0 8px 32px var(--shadow);font:13px "Segoe UI",sans-serif;line-height:1.6;}
+        .minix-provider-card h2 {font-size:23px;text-align:center;margin:4px 0 0;line-height:1.3;}
+        .minix-provider-card .provider-subtitle {font-size:11px;color:var(--muted);text-align:center;margin:4px 0 18px;}
+        .provider-glyph {display:flex;justify-content:center;color:var(--muted);margin:2px 0 8px;}
+        #minix-provider-close {position:absolute;right:7px;top:6px;font-size:18px;}
+        .provider-current {display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--border);border-radius:11px;min-width:0;}
+        .provider-dot {width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;}
+        .provider-current-copy {min-width:0;flex:1;}
+        .provider-current-copy strong {display:block;font-size:13px;}
+        #minix-provider-status {font-size:11px;color:var(--muted);overflow-wrap:anywhere;}
+        #minix-provider-open {display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:12px 0 0;padding:9px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font-weight:600;}
+        #minix-provider-open:hover {border-color:var(--accent);color:var(--accent);}
+        .provider-note {color:var(--muted);font-size:11px;line-height:1.6;text-align:center;margin:10px 0 0;}
     </style>
 
         <div class="panel">
@@ -469,10 +482,15 @@ position: relative;
             </div>
 
             <div id="minix-provider-panel" hidden>
-                <strong>AI 연결 설정</strong>
-                <div>Ollama · 현재 채팅 백엔드</div>
-                <button id="minix-provider-open">OpenRouter 연결 설정 ↗</button>
-                <div>실험 단계 · 채팅은 아직 Ollama 사용</div>
+                <div class="minix-provider-card" role="dialog" aria-modal="true" aria-labelledby="minix-provider-heading">
+                    <button id="minix-provider-close" aria-label="닫기">×</button>
+                    <div class="provider-glyph"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 8H21M3 16H21"/><circle cx="9" cy="8" r="3" fill="var(--bg)"/><circle cx="15" cy="16" r="3" fill="var(--bg)"/></svg></div>
+                    <h2 id="minix-provider-heading">Settings</h2>
+                    <p class="provider-subtitle">Make Mini-X yours.</p>
+                    <div class="provider-current"><span class="provider-dot" aria-hidden="true"></span><div class="provider-current-copy"><strong id="minix-provider-name">AI Provider</strong><div id="minix-provider-status" role="status">연결 확인 중…</div></div></div>
+                    <button id="minix-provider-open">AI 연결 및 모델 설정 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3 9L9 3M4 3H9V8"/></svg></button>
+                    <p class="provider-note">Ollama · OpenRouter<br>클라우드 전송은 매 요청 확인합니다.</p>
+                </div>
             </div>
             <div class="messages">
                 <div class="welcome">
@@ -535,15 +553,47 @@ position: relative;
     const messages = shadow.querySelector(".messages");
     const providerToggle = shadow.getElementById("minix-provider");
     const providerPanel = shadow.getElementById("minix-provider-panel");
+    async function readProvider() {
+        const r=await chrome.runtime.sendMessage({type:"MINIX_PROVIDER_CURRENT"});
+        if(!r?.ok) throw new Error(r?.error||"AI 연결 설정 확인 실패");
+        const selected=r.selection;
+        shadow.getElementById("minix-provider-name").textContent=selected.provider==="openrouter" ? "OpenRouter" : "Ollama";
+        shadow.getElementById("minix-provider-status").textContent=selected.provider==="openrouter" ? (selected.connected ? selected.text.id : "연결 필요") : "Local · qwen3.5:4b";
+        providerToggle.title=selected.provider==="openrouter"?"AI 연결 설정 · OpenRouter":"AI 연결 설정 · Ollama";
+        return selected;
+    }
+    void readProvider().catch(()=>{});
+
+    function closeProviderPanel() {
+        providerPanel.hidden=true;
+        providerToggle.setAttribute("aria-expanded","false");
+        providerToggle.focus();
+    }
     providerToggle.addEventListener("click", event => {
         if (!event.isTrusted) return;
-        providerPanel.hidden = !providerPanel.hidden;
-        providerToggle.setAttribute("aria-expanded", String(!providerPanel.hidden));
+        if(!providerPanel.hidden) {closeProviderPanel();return;}
+        providerPanel.hidden=false;
+        providerToggle.setAttribute("aria-expanded","true");
+        shadow.getElementById("minix-provider-close").focus();
+        void readProvider().catch(()=>{shadow.getElementById("minix-provider-status").textContent="연결 상태 확인 실패";});
+    });
+    shadow.getElementById("minix-provider-close").onclick=closeProviderPanel;
+    providerPanel.addEventListener("click",event=>{if(event.target===providerPanel)closeProviderPanel();});
+    providerPanel.addEventListener("keydown",event=>{
+        if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeProviderPanel();}
+        if(event.key==="Tab") {
+            const controls=[shadow.getElementById("minix-provider-close"),shadow.getElementById("minix-provider-open")];
+            if(event.shiftKey && shadow.activeElement===controls[0]){event.preventDefault();controls[1].focus();}
+            else if(!event.shiftKey && shadow.activeElement===controls[1]){event.preventDefault();controls[0].focus();}
+        }
     });
     shadow.getElementById("minix-provider-open").addEventListener("click", async event => {
         if (!event.isTrusted) return;
-        try { await chrome.runtime.sendMessage({type:"MINIX_OPEN_PROVIDER_SETTINGS"}); }
-        catch { /* Extension may have been reloaded. */ }
+        try {
+            const result=await chrome.runtime.sendMessage({type:"MINIX_OPEN_PROVIDER_SETTINGS"});
+            if(!result?.ok) throw new Error(result?.error||"설정 열기 실패");
+            closeProviderPanel();
+        } catch {shadow.getElementById("minix-provider-status").textContent="설정을 열지 못했습니다. 확장 프로그램 상태를 확인하세요.";}
     });
 
     // ========================================
@@ -1662,8 +1712,25 @@ function stopGeneration() {
 }
 
 
-function send() {
-    if (restoring) return;
+let providerPending=false;
+async function send() {
+    if (restoring || providerPending || isGenerating || capturing) return;
+    providerPending=true;
+    const beforeEpoch=epoch, beforeInput=input.value, beforeImage=pageImage;
+    let selection;
+    try {
+        selection=await readProvider();
+        if(beforeEpoch!==epoch || beforeInput!==input.value || beforeImage!==pageImage) return;
+        if(selection.provider==="openrouter") {
+            if(!selection.connected) throw new Error("OpenRouter 로그인 필요");
+            const model=pageImage?selection.vision:selection.text;
+            if(!model) throw new Error("Vision 모델을 설정하세요.");
+            if(!window.confirm("OpenRouter · "+model.id+"\n\n질문, 최근 대화, 자동 페이지 컨텍스트 및 첨부 이미지가 외부 AI 제공자에게 전송될 수 있고 요금이 발생할 수 있습니다. 전송할까요?")) return;
+        }
+    } catch(e) {
+        const notice=document.createElement("div");notice.className="stopped";notice.textContent="⚠️ "+e.message;messages.appendChild(notice);return;
+    } finally {providerPending=false;}
+    if (restoring || beforeEpoch!==epoch) return;
     const text = input.value.trim() || (pageImage ? "이 이미지를 설명해 줘." : "");
 
     if ((!text && !pageImage) || isGenerating || capturing) return;
@@ -1804,6 +1871,9 @@ state.heartbeat = setInterval(() => {
 
 port.postMessage({
     type: "CHAT",
+    provider: selection.provider,
+    providerRevision: selection.revision,
+    cloudConsent: selection.provider === "openrouter",
     system: SYSTEM_PROMPT,
     history: conversation.map(({role,content})=>({role,content})),
     question: text,
@@ -1819,7 +1889,8 @@ port.postMessage({
     }
 }
 
-sendButton.onclick = () => {
+sendButton.onclick = (event) => {
+    if (!event.isTrusted) return;
     if (isGenerating) {
         stopGeneration();
     } else {
@@ -1828,7 +1899,7 @@ sendButton.onclick = () => {
 };
 
 input.addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
+    if (!event.isTrusted || event.key !== "Enter") return;
 
     // Shift + Enter: 줄바꿈
     if (event.shiftKey) return;

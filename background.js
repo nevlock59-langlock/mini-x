@@ -3,7 +3,8 @@ importScripts(
     "llm.js",
     "retrieval.js",
     "budget.js",
-    "agent.js"
+    "agent.js",
+    "openrouter.js"
 );
 
 const UI_FILES = ["lib/marked.umd.js","lib/purify.min.js","lib/mermaid.min.js","lib/katex/katex.min.js","lib/katex/contrib/auto-render.min.js","context.js","overlay.js"];
@@ -20,7 +21,7 @@ chrome.action.onClicked.addListener(async tab=>{
 });
 
 chrome.runtime.onConnect.addListener((port) => {
-    if (port.name !== "MINIX_STREAM") return;
+    if (port.name !== "MINIX_STREAM" || port.sender?.id !== chrome.runtime.id || !port.sender?.tab?.id || port.sender.frameId !== 0) return;
 
     const controller = new AbortController();
 
@@ -59,7 +60,7 @@ chrome.runtime.onConnect.addListener((port) => {
         started = true;
 
         try {
-            await runAgent(
+            await runSelectedProvider(
                 request,
                 controller.signal,
                 (delta) => emit({
@@ -184,7 +185,7 @@ async function orConnect() {
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     if (msg?.type === "MINIX_OPEN_PROVIDER_SETTINGS") {
         if (sender.id !== chrome.runtime.id || !sender.tab?.id || sender.frameId !== 0) return;
-        chrome.tabs.create({url: chrome.runtime.getURL("provider-settings.html")})
+        chrome.windows.create({url: chrome.runtime.getURL("provider-settings.html"),type:"popup",width:460,height:700,focused:true})
             .then(() => respond({ok:true}), () => respond({ok:false,error:"설정 페이지를 열지 못했습니다."}));
         return true;
     }
@@ -198,7 +199,7 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
         }
         if (msg.type === "MINIX_OR_DISCONNECT") {
             if (orBusy) throw new Error("인증 진행 중입니다.");
-            await chrome.storage.session.remove(OR_KEY);
+            await chrome.storage.session.remove([OR_KEY, OR_PREF]);
         }
         return {ok:true,connected:!!(await chrome.storage.session.get(OR_KEY))[OR_KEY]};
     })().then(respond, e => respond({ok:false,error:e.message}));
