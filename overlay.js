@@ -159,6 +159,30 @@ position: relative;
     white-space: pre-wrap;
 }
 
+.minix-source-footer {
+    margin-top: 10px;
+    min-width: 0;
+}
+.message.assistant a.minix-page-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 3px 7px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    background: var(--surface);
+    font: 11px/1.4 "Segoe UI", sans-serif;
+    text-decoration: none;
+    vertical-align: middle;
+}
+.message.assistant a.minix-page-source:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+.minix-page-source svg { flex: 0 0 auto; }
+.minix-page-source span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .message.assistant {
     width: 100%;
     padding: 4px 0;
@@ -1325,12 +1349,51 @@ function renderMarkdown(element, text, streaming = false) {
     });
 }
 
-function addMessage(text, role = "user") {
+function safePageSource(value) {
+    if (typeof value !== "string" || value.length > 4096) return "";
+    try {
+        const url = new URL(value);
+        if (! ["http:", "https:"].includes(url.protocol)) return "";
+        if (url.username || url.password) return "";
+        return url.origin + url.pathname;
+    } catch { return ""; }
+}
+
+function appendPageSource(element, value) {
+    const url = safePageSource(value);
+    if (!url || element.querySelector(".minix-page-source")) return;
+    const link = document.createElement("a");
+    link.className = "minix-page-source";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.referrerPolicy = "no-referrer";
+    link.title = url;
+    link.setAttribute("aria-label", "참조 화면: " + url);
+    link.innerHTML = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2h6l6 6-6 6-6-6z"/><circle cx="5.3" cy="5.3" r=".9"/></svg>`;
+    const label = document.createElement("span");
+    let displayUrl = url.replace(/^https?:\/\//, "");
+    try {
+        displayUrl = decodeURI(displayUrl);
+    } catch {
+        // Keep original display text if encoding is malformed.
+    }
+    label.textContent = displayUrl;
+    link.title = displayUrl;
+    link.appendChild(label);
+    const footer = document.createElement("div");
+    footer.className = "minix-source-footer";
+    footer.appendChild(link);
+    element.appendChild(footer);
+}
+
+function addMessage(text, role = "user", sourceUrl = "") {
     const message = document.createElement("div");
     message.className = `message ${role}`;
 
     if (role === "assistant") {
         renderMarkdown(message, text);
+        appendPageSource(message, sourceUrl);
     } else {
         message.textContent = text;
     }
@@ -1516,11 +1579,15 @@ function finishStream(state, status, error = "") {
             state.content
         );
 
+        const sourceUrl = status === "DONE" && (state.contextDelivered || state.imageDelivered) ? state.sourceUrl : "";
+        appendPageSource(state.element, sourceUrl);
+
         conversation.push(
             state.userMessage,
             {
                 role: "assistant",
-                content: state.content
+                content: state.content,
+                ...(sourceUrl ? {sourceUrl} : {})
             }
         );
         saveHistory();
@@ -1578,6 +1645,7 @@ function send() {
     let context = null;
     try { if (autoContext.checked) context = globalThis.MiniXContext.collect(); } catch (error) { console.warn("[Mini-X] Context collection failed", error.message); }
     const image = pageImage;
+    const sourceUrl = safePageSource(location.href);
 
     const contextCard = context ? makeContextCard(context, true) : null;
     if (contextCard) messages.appendChild(contextCard);
@@ -1608,6 +1676,9 @@ const state = {
     element,
     userMessage,
     contextCard,
+    sourceUrl,
+    contextDelivered: false,
+    imageDelivered: !!image,
     content: "",
     renderFrame: null,
     heartbeat: null
@@ -1643,6 +1714,7 @@ state.heartbeat = setInterval(() => {
 
             switch (event.type) {
                 case "CONTEXT":
+                    state.contextDelivered = Number(event.contextChars) > 0;
                     if (state.contextCard) state.contextCard.querySelector(".context-meta").textContent = `Page context · 수집 ${context.text.length.toLocaleString()}자 · 컨텍스트 전달 ${event.contextChars.toLocaleString()}자`;
                     break;
                 case "DELTA":
@@ -1707,7 +1779,7 @@ state.heartbeat = setInterval(() => {
 port.postMessage({
     type: "CHAT",
     system: SYSTEM_PROMPT,
-    history: conversation,
+    history: conversation.map(({role,content})=>({role,content})),
     question: text,
     context,
     image
@@ -1831,7 +1903,7 @@ captureButton.onclick = async () => {
         void request("MINIX_LOCAL_UI",{ui}).catch(e=>console.debug("[Mini-X session]",e.message));
     }
     function saveHistory() {
-        const history=conversation.slice(-100).map(({role,content})=>({role,content}));
+        const history=conversation.slice(-100).map(({role,content,sourceUrl})=>({role,content,...(role==="assistant"&&sourceUrl?{sourceUrl:safePageSource(sourceUrl)}:{})}));
         void request("MINIX_LOCAL_HISTORY",{history}).catch(e=>console.debug("[Mini-X session]",e.message));
     }
     // Existing overlay toggle dispatches this private event.
@@ -1865,7 +1937,7 @@ captureButton.onclick = async () => {
                 panel.classList.toggle("minimized",!!ui.minimized&&!ui.maximized);
                 input.value=ui.draft||""; autoContext.checked=ui.autoContext!==false;
             }
-            if(result.history?.length){messages.replaceChildren(); for(const msg of result.history){conversation.push(msg);addMessage(msg.content,msg.role);}}
+            if(result.history?.length){messages.replaceChildren(); for(const msg of result.history){conversation.push(msg);addMessage(msg.content,msg.role,msg.sourceUrl);}}
         } catch(e){console.debug("[Mini-X restore]",e.message);}
         finally{restoring=false;saveUI();}
     }

@@ -24,3 +24,5 @@ dist/
 # Local patch backups
 *.bak
 .minix-backups/
+patch_*.py
+__pycache__/

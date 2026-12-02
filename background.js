@@ -99,6 +99,16 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
     return true;
 });
 
+function safePageSource(value) {
+    if (typeof value !== "string" || value.length > 4096) return "";
+    try {
+        const url = new URL(value);
+        if (! ["http:", "https:"].includes(url.protocol)) return "";
+        if (url.username || url.password) return "";
+        return url.origin + url.pathname;
+    } catch { return ""; }
+}
+
 const SESSION_PREFIX="minix-local:";
 let storageQueue=Promise.resolve();
 async function sessionKey(tabId,url) {
@@ -119,7 +129,7 @@ chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
             await chrome.storage.session.set({[key+":ui"]:{open:u.open===true,minimized:u.minimized===true,maximized:u.maximized===true,geometry:safeGeometry(u.geometry),normalGeometry:safeGeometry(u.normalGeometry),draft:String(u.draft||"").slice(0,32000),autoContext:u.autoContext!==false}});
         }else{
             const history=[]; const incoming=Array.isArray(msg.history)?msg.history.slice(-100):[];
-            for(let i=0;i+1<incoming.length;i+=2){const a=incoming[i],b=incoming[i+1];if(a?.role==="user"&&b?.role==="assistant"&&typeof a.content==="string"&&typeof b.content==="string")history.push({role:a.role,content:a.content},{role:b.role,content:b.content});}
+            for(let i=0;i+1<incoming.length;i+=2){const a=incoming[i],b=incoming[i+1];if(a?.role==="user"&&b?.role==="assistant"&&typeof a.content==="string"&&typeof b.content==="string")history.push({role:a.role,content:a.content},{role:b.role,content:b.content,...(safePageSource(b.sourceUrl)?{sourceUrl:safePageSource(b.sourceUrl)}:{})});}
             while(history.length&&new TextEncoder().encode(JSON.stringify(history)).length>524288)history.splice(0,2);
             await chrome.storage.session.set({[key+":history"]:history});
         }
