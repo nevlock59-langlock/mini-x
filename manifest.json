@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mini-X",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Context-aware AI assistant",
   "permissions": [
     "activeTab",
@@ -26,5 +26,16 @@
     "32": "icons/feather32.png",
     "48": "icons/feather48.png",
     "128": "icons/feather128.png"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "lib/katex/katex.min.css",
+        "lib/katex/fonts/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ]
 }

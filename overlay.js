@@ -13,6 +13,7 @@ if (existing) {
         isHidden ? "block" : "none",
         "important"
     );
+    existing.dispatchEvent(new Event("minix-visibility"));
 
     return;
 }
@@ -380,7 +381,25 @@ position: relative;
     padding: 4px 0;
 }
 
-</style>
+
+    #minimize, #maximize, #close {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    #minimize svg,
+    #maximize svg,
+    #close svg {
+        display: block;
+        pointer-events: none;
+    }
+
+    </style>
 
         <div class="panel">
             <div class="header">
@@ -390,12 +409,31 @@ position: relative;
                 </span>
 
                 <div class="spacer"></div>
+                <button id="minix-about"
+                        title="Mini-X 정보"
+                        aria-label="Mini-X 정보">
+                    <svg width="15" height="15"
+                         viewBox="0 0 16 16"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.2">
+                        <circle cx="8" cy="8" r="6.5"/>
+                        <path d="M8 7V11"/>
+                        <circle cx="8" cy="4.8"
+                                r=".6"
+                                fill="currentColor"
+                                stroke="none"/>
+                    </svg>
+                </button>
 
+
+                <button id="new-chat" title="새 대화" aria-label="새 대화">＋</button>
                 <button id="minimize"
-                        title="최소화">−</button>
+                        title="최소화"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 6H10.5"/></svg></button>
 
+                <button id="maximize" title="최대화" aria-label="최대화"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9"/></svg></button>
                 <button id="close"
-                        title="닫기">×</button>
+                        title="닫기"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M2 2L10 10M10 2L2 10"/></svg></button>
             </div>
 
             <div class="messages">
@@ -448,7 +486,7 @@ position: relative;
             </div>
 
             <div class="footer">
-                <label><input id="auto-context" type="checkbox" checked> 페이지 텍스트 자동 수집</label> · v0.5.0
+                <label><input id="auto-context" type="checkbox" checked> 페이지 텍스트 자동 수집</label> · v0.6.0
             </div>
         </div>
     `;
@@ -458,6 +496,241 @@ position: relative;
     const input = shadow.querySelector("textarea");
     const messages = shadow.querySelector(".messages");
 
+    // ========================================
+    // Mini-X About
+    // ========================================
+
+    const aboutStyle = document.createElement("style");
+
+    aboutStyle.textContent = `
+        #minix-about {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+            flex-shrink: 0;
+        }
+
+        .minix-about-backdrop {
+            position: absolute;
+            inset: 0;
+            z-index: 500;
+            background: rgba(0,0,0,.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            backdrop-filter: blur(3px);
+        }
+
+        .minix-about-card {
+            width: min(310px, 100%);
+            max-height: 100%;
+            overflow-y: auto;
+            position: relative;
+            padding: 26px 20px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            background: var(--bg);
+            color: var(--text);
+            text-align: center;
+            box-shadow: 0 8px 32px var(--shadow);
+        }
+
+        .minix-about-card h2 {
+            font-size: 23px;
+            margin: 8px 0 3px;
+        }
+
+        .minix-about-logo {
+            font-size: 36px;
+        }
+
+        .minix-about-meta {
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.8;
+        }
+
+        .minix-about-tagline {
+            font-size: 12px;
+            font-weight: 600;
+            margin: 16px 0;
+        }
+
+        .minix-about-divider {
+            border: 0;
+            border-top: 1px solid var(--border);
+            margin: 16px 0;
+        }
+
+        .minix-about-close {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+        }
+    `;
+
+    shadow.appendChild(aboutStyle);
+
+    function showAbout() {
+
+        const existing =
+            shadow.querySelector(
+                ".minix-about-backdrop"
+            );
+
+        if (existing) {
+            existing.remove();
+            return;
+        }
+
+        const backdrop =
+            document.createElement("div");
+
+        backdrop.className =
+            "minix-about-backdrop";
+
+        backdrop.innerHTML = `
+            <div class="minix-about-card"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-label="About Mini-X">
+
+                <button class="minix-about-close"
+                        aria-label="닫기">×</button>
+
+                <div class="minix-about-logo">🪶</div>
+
+                <h2>
+                    mini<span class="accent">-x</span>
+                </h2>
+
+                <div class="minix-about-meta">
+                    Local Edition ·
+                    <span class="about-version"></span>
+                </div>
+
+                <div class="minix-about-tagline">
+                    Small extension.
+                    Smarter workspace.
+                </div>
+
+                <div class="minix-about-meta">
+                    Context-aware, not context-bound.
+                </div>
+
+                <hr class="minix-about-divider">
+
+                <strong>Powered by Ollama</strong>
+
+                <div class="minix-about-meta">
+                    Qwen3.5 4B · Text<br>
+                    Qwen3-VL 2B · Vision
+                </div>
+
+                <hr class="minix-about-divider">
+
+                <div class="minix-about-meta">
+                    Markdown · Mermaid · KaTeX<br>
+                    Vanilla JavaScript · Shadow DOM<br><br>
+                    Designed and developed by
+                    <span class="about-author"></span>
+                </div>
+
+            </div>
+        `;
+
+        backdrop.querySelector(
+            ".about-version"
+        ).textContent =
+            "v" + chrome.runtime.getManifest().version;
+
+        backdrop.querySelector(
+            ".about-author"
+        ).textContent = "nevlock59-langlock";
+
+        function dismiss() {
+            backdrop.remove();
+
+            shadow.removeEventListener(
+                "keydown", onKey
+            );
+
+            shadow.getElementById(
+                "minix-about"
+            ).focus();
+        }
+
+        function onKey(event) {
+            if (event.key === "Escape") {
+                event.stopPropagation();
+                dismiss();
+            }
+        }
+
+        backdrop.querySelector(
+            ".minix-about-close"
+        ).onclick = dismiss;
+
+        backdrop.addEventListener(
+            "click", event => {
+                if (event.target === backdrop) {
+                    dismiss();
+                }
+            }
+        );
+
+        shadow.addEventListener(
+            "keydown", onKey
+        );
+
+        panel.appendChild(backdrop);
+
+        backdrop.querySelector(
+            ".minix-about-close"
+        ).focus();
+    }
+
+    shadow.getElementById(
+        "minix-about"
+    ).onclick = showAbout;
+
+
+
+    let maximized = false;
+    let normalGeometry = null;
+    const geometry = () => ({left:host.style.left,top:host.style.top,right:host.style.right,bottom:host.style.bottom,width:panel.style.width,height:panel.style.height,maxWidth:panel.style.maxWidth,maxHeight:panel.style.maxHeight});
+    function applyGeometry(g) {
+        if (!g) return;
+        for (const k of ["left","top","right","bottom"]) host.style[k] = g[k] || "";
+        for (const k of ["width","height","maxWidth","maxHeight"]) panel.style[k] = g[k] || "";
+    }
+    function setMaximized(value) {
+        if (value === maximized) return;
+        if (value) {
+            normalGeometry = geometry();
+            panel.classList.remove("minimized");
+            applyGeometry({left:"0px",top:"0px",right:"auto",bottom:"auto",width:"100vw",height:"100vh",maxWidth:"none",maxHeight:"none"});
+        } else { applyGeometry(normalGeometry); normalGeometry = null; }
+        maximized = value;
+        panel.classList.toggle("maximized", value);
+        const btn = shadow.getElementById("maximize");
+        btn.innerHTML = value
+            ? `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M4.5 2.5V0.5H11.5V7.5H9.5"/><rect x="0.5" y="3.5" width="8" height="8"/></svg>`
+            : `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9"/></svg>`;
+        btn.title = value ? "이전 크기로 복원" : "최대화";
+        btn.setAttribute("aria-label", btn.title);
+        saveUI();
+    }
+    shadow.getElementById("maximize").onclick = () => setMaximized(!maximized);
+    header.addEventListener("dblclick", e => {if (!e.target.closest("button")) setMaximized(!maximized);});
+    const extraStyle = document.createElement("style");
+    extraStyle.textContent = `.panel.maximized {border-radius:0;min-width:0;min-height:0;} .maximized .resize-handle {display:none!important} .maximized .header {cursor:default} .katex-display {overflow-x:auto;overflow-y:hidden;padding:10px 0;margin:.8em 0;max-width:100%} .katex {font-size:1.12em;font-family:KaTeX_Main,"Times New Roman",serif} .katex .text {font-family:"Times New Roman",serif} .katex-error {color:inherit!important}`;
+    const mathCSS = document.createElement("link");
+    mathCSS.rel = "stylesheet";
+    mathCSS.href = chrome.runtime.getURL("lib/katex/katex.min.css");
+    shadow.append(mathCSS, extraStyle);
     // Close
     shadow.getElementById("close").onclick = () => {
         host.style.setProperty("display", "none", "important");
@@ -465,12 +738,14 @@ position: relative;
 
     // Minimize
     shadow.getElementById("minimize").onclick = () => {
+        if (maximized) setMaximized(false);
         panel.classList.toggle("minimized");
+        saveUI();
     };
 
     // Drag
     header.addEventListener("pointerdown", (event) => {
-        if (event.target.closest("button")) return;
+        if (maximized || event.target.closest("button")) return;
 
         const rect = host.getBoundingClientRect();
 
@@ -604,7 +879,7 @@ for (const direction of resizeDirections) {
     panel.appendChild(handle);
 
     handle.addEventListener("pointerdown", event => {
-        if (event.button !== 0) return;
+        if (maximized || event.button !== 0) return;
 
         event.preventDefault();
         event.stopPropagation();
@@ -727,6 +1002,27 @@ for (const direction of resizeDirections) {
 let mermaidCounter = 0;
 let mermaidQueue = Promise.resolve();
 
+function normalizeMermaid(source) {
+    if (!/^\s*(graph|flowchart)\b/i.test(source)) return source;
+    return source.split("\n").map(line=>{
+        if (/^\s*(style|class|classDef|linkStyle|subgraph|end|%%)\b/i.test(line)) return line;
+        const pattern=/(^|[\s>])([A-Za-z_][\w-]*)\[/g;
+        let output="", cursor=0, match;
+        while ((match=pattern.exec(line))!==null) {
+            const open=pattern.lastIndex-1;
+            if ('"[(/\\'.includes(line[open+1] || '"')) continue;
+            let depth=1, close=open+1;
+            for(;close<line.length;close++) {if(line[close]==='[') depth++; if(line[close]===']') depth--; if(!depth) break;}
+            if(depth) continue;
+            const label=line.slice(open+1,close);
+            pattern.lastIndex=close+1;
+            if(!/[()[\]{}:;]/.test(label)||label.includes('"')) continue;
+            output+=line.slice(cursor,open+1)+'"'+label+'"'; cursor=close;
+        }
+        return output+line.slice(cursor);
+    }).join("\n");
+}
+
 function renderMermaidBlock(code) {
     const pre = code.parentElement;
     const source = code.textContent.trim();
@@ -796,10 +1092,13 @@ function renderMermaidBlock(code) {
                     Date.now() + "-" +
                     (++mermaidCounter);
 
-                const result = await engine.render(
-                    id,
-                    source
-                );
+                let result;
+                const prepared = normalizeMermaid(source);
+                try { result = await engine.render(id, prepared); }
+                catch (error) {
+                    if (prepared === source) throw error;
+                    result = await engine.render(id + "-original", source);
+                }
 
                 const cleanSvg = DOMPurify.sanitize(
                     result.svg,
@@ -867,8 +1166,8 @@ function renderMermaidBlock(code) {
                 image.src = url;
 
             } catch (error) {
-                preview.remove();
-
+                if (!pre.isConnected) {preview.remove(); return;}
+                status.textContent = "다이어그램 렌더링 실패 — 원본 코드 확인";
                 console.warn(
                     "[Mini-X Mermaid]",
                     error.message
@@ -914,9 +1213,35 @@ async function copyCode(text) {
     }
 }
 
+function protectMath(text) {
+    const formulas = new Map();
+    const prefix = "MINIXMATH" + Math.random().toString(36).slice(2) + "X";
+    const pattern = /(`{3,}[\s\S]*?(?:`{3,}|$)|~{3,}[\s\S]*?(?:~{3,}|$)|(`+)[^\n]*?\2)|(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|(?<![\\$])\$(?!\$|\s)[^\n$]+?\$(?!\$))/g;
+    return {formulas, text:text.replace(pattern,(match,code,ticks,formula)=>{
+        if (!formula) return match;
+        const key=prefix+formulas.size+"END";
+        formulas.set(key,formula); return key;
+    })};
+}
+function renderProtectedMath(element, formulas) {
+    if (!formulas.size) return;
+    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    for(const node of nodes) {
+        let value=node.nodeValue;
+        for(const [key,formula] of formulas) value=value.split(key).join(formula);
+        if(value!==node.nodeValue) node.nodeValue=value;
+    }
+    globalThis.renderMathInElement?.(element,{
+        delimiters:[{left:"$$",right:"$$",display:true},{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false},{left:"$",right:"$",display:false}],
+        ignoredTags:["pre","code","script","style","textarea","button","option","noscript"],trust:false,throwOnError:false,maxExpand:1000,maxSize:20,errorCallback:()=>{}
+    });
+}
+
 function renderMarkdown(element, text, streaming = false) {
+    const math = protectMath(text);
     element.innerHTML = DOMPurify.sanitize(
-        marked.parse(text),
+        marked.parse(math.text),
         {
             ALLOWED_TAGS: [
                 "p", "br", "strong", "em", "del",
@@ -930,6 +1255,7 @@ function renderMarkdown(element, text, streaming = false) {
         }
     );
 
+    try { renderProtectedMath(element, math.formulas); } catch (error) { console.debug("[Mini-X math]", error.message); }
     if (streaming) return;
 
     element.querySelectorAll("pre > code").forEach(code => {
@@ -1078,7 +1404,8 @@ that can optionally see the user's current webpage.
 - Never mix pie, flowchart, and sequence diagram syntax.
 - Always use a fenced mermaid code block.
 - Always close the code fence.
-- Quote node labels containing special characters.
+- Quote all rectangular node labels: A["f(x)"] instead of A[f(x)].
+- Use LaTeX $...$ inline and $$...$$ for display math; close delimiters.
 
 ## Mermaid Pie Charts
 - Pie values must be plain non-negative numbers.
@@ -1196,6 +1523,7 @@ function finishStream(state, status, error = "") {
                 content: state.content
             }
         );
+        saveHistory();
     } else {
         state.element.remove();
     }
@@ -1242,6 +1570,7 @@ function stopGeneration() {
 
 
 function send() {
+    if (restoring) return;
     const text = input.value.trim() || (pageImage ? "이 이미지를 설명해 줘." : "");
 
     if ((!text && !pageImage) || isGenerating || capturing) return;
@@ -1257,6 +1586,7 @@ function send() {
     addMessage(text, "user");
 
     input.value = "";
+    saveUI();
     pageImage = null;
     renderAttachment();
 
@@ -1482,4 +1812,62 @@ captureButton.onclick = async () => {
         captureButton.disabled = false;
     }
 };
+    const welcome = messages.querySelector(".welcome").cloneNode(true);
+    let restoring = true;
+    let epoch = 0;
+    let queue = Promise.resolve();
+    function request(type, data={}) {
+        const msg={type,...data};
+        queue=queue.catch(()=>{}).then(async()=>{
+            const result=await chrome.runtime.sendMessage(msg);
+            if(!result?.ok) throw new Error(result?.error||"Session unavailable");
+            return result;
+        });
+        return queue;
+    }
+    function saveUI() {
+        if(restoring) return;
+        const ui={open:host.style.display!=="none",minimized:panel.classList.contains("minimized"),maximized,geometry:geometry(),normalGeometry,draft:input.value.slice(0,32000),autoContext:autoContext.checked};
+        void request("MINIX_LOCAL_UI",{ui}).catch(e=>console.debug("[Mini-X session]",e.message));
+    }
+    function saveHistory() {
+        const history=conversation.slice(-100).map(({role,content})=>({role,content}));
+        void request("MINIX_LOCAL_HISTORY",{history}).catch(e=>console.debug("[Mini-X session]",e.message));
+    }
+    // Existing overlay toggle dispatches this private event.
+    host.addEventListener("minix-visibility",saveUI);
+    shadow.addEventListener("pointerup",saveUI);
+    shadow.addEventListener("click",saveUI);
+    input.addEventListener("input",saveUI);
+    autoContext.addEventListener("change",saveUI);
+    shadow.getElementById("new-chat").onclick=()=>{
+        epoch++;
+        if(activeStream) {
+            const state=activeStream; activeStream=null;
+            clearInterval(state.heartbeat);
+            if(state.renderFrame!==null) cancelAnimationFrame(state.renderFrame);
+            try{state.port?.postMessage({type:"STOP"});state.port?.disconnect();}catch{}
+        }
+        conversation.length=0; input.value=""; pageImage=null; renderAttachment();
+        messages.replaceChildren(welcome.cloneNode(true)); setGenerating(false);
+        panel.classList.remove("minimized");
+        saveHistory(); saveUI(); input.focus();
+    };
+    async function restoreSession() {
+        const before=epoch;
+        try {
+            const result=await request("MINIX_LOCAL_LOAD");
+            if(epoch!==before)return;
+            const ui=result.ui;
+            if(ui){
+                applyGeometry(ui.maximized?ui.normalGeometry:ui.geometry);
+                if(ui.maximized)setMaximized(true);
+                panel.classList.toggle("minimized",!!ui.minimized&&!ui.maximized);
+                input.value=ui.draft||""; autoContext.checked=ui.autoContext!==false;
+            }
+            if(result.history?.length){messages.replaceChildren(); for(const msg of result.history){conversation.push(msg);addMessage(msg.content,msg.role);}}
+        } catch(e){console.debug("[Mini-X restore]",e.message);}
+        finally{restoring=false;saveUI();}
+    }
+    void restoreSession();
 })();
