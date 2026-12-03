@@ -1,5 +1,7 @@
-﻿﻿﻿
+﻿﻿
 using System;
+using System.IO;
+using Microsoft.Win32;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Diagnostics;
@@ -223,6 +225,165 @@ namespace MiniX
             );
         }
 
+        private bool CopyInstallPath()
+        {
+            try
+            {
+                Clipboard.SetText(Updater.InstallDir);
+                return true;
+            }
+            catch (ExternalException)
+            {
+                return false;
+            }
+        }
+
+        private string FindBrowser(string browser)
+        {
+            string exe = browser == "Edge" ? "msedge.exe" : "chrome.exe";
+            foreach (RegistryHive hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
+            foreach (RegistryView view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+            {
+                try
+                {
+                    using (RegistryKey root = RegistryKey.OpenBaseKey(hive, view))
+                    using (RegistryKey key = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\" + exe))
+                    {
+                        string value = key == null ? null : key.GetValue(null) as string;
+                        if (!String.IsNullOrWhiteSpace(value))
+                        {
+                            value = Environment.ExpandEnvironmentVariables(value.Trim().Trim('"'));
+                            if (File.Exists(value)) return value;
+                        }
+                    }
+                }
+                catch { }
+            }
+            string relative = browser == "Edge"
+                ? @"Microsoft\Edge\Application\msedge.exe"
+                : @"Google\Chrome\Application\chrome.exe";
+            foreach (string root in new[] {
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                Environment.GetEnvironmentVariable("ProgramW6432") })
+            {
+                if (String.IsNullOrEmpty(root)) continue;
+                string candidate = Path.Combine(root, relative);
+                if (File.Exists(candidate)) return candidate;
+            }
+            return null;
+        }
+
+        private void OpenExtensions(string browser, string exe)
+        {
+            string url = browser == "Edge" ? "edge://extensions" : "chrome://extensions";
+            try
+            {
+                Process.Start(exe, url);
+            }
+            catch
+            {
+                MessageBox.Show(this,
+                    "Open " + browser + " and enter " + url + " in the address bar.",
+                    "mini-x", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+        }
+
+        private void ShowBrowserSetup(string version, bool firstInstall)
+        {
+            bool copied = CopyInstallPath();
+            using (Form dialog = new Form())
+            {
+                dialog.AutoScaleMode = AutoScaleMode.None;
+                dialog.Text = "mini-x";
+                dialog.ClientSize = new Size(S(400), S(285));
+                dialog.StartPosition = FormStartPosition.CenterParent;
+                dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
+                dialog.MaximizeBox = false;
+                dialog.MinimizeBox = false;
+                dialog.ShowInTaskbar = false;
+                dialog.BackColor = Color.White;
+                dialog.Font = Font;
+                dialog.Icon = Icon;
+
+                Label heading = new Label();
+                heading.Text = firstInstall ? "Installation complete" : "Browser setup";
+                heading.Font = new Font(Font.FontFamily, 15F, FontStyle.Bold);
+                heading.ForeColor = BrandDark;
+                Place(heading, 24, 18, 352, 34);
+
+                Label info = new Label();
+                info.Text = firstInstall ? "mini-x v" + version + " installed successfully." : "Set up mini-x v" + version + " in your browser.";
+                Place(info, 24, 55, 352, 26);
+
+                TextBox path = new TextBox();
+                path.ReadOnly = true;
+                path.Text = Updater.InstallDir;
+                Place(path, 24, 88, 352, 26);
+
+                Label hint = new Label();
+                hint.ForeColor = Color.Gray;
+                hint.Text = copied ? "Installation path copied to clipboard." : "Select the path above and press Ctrl+C.";
+                Place(hint, 24, 119, 352, 25);
+
+                Label steps = new Label();
+                steps.Text = "Enable Developer mode, select Load unpacked,\nthen paste the installation path (Ctrl+V).";
+                Place(steps, 24, 150, 352, 48);
+
+                string edgeExe = FindBrowser("Edge");
+                string chromeExe = FindBrowser("Chrome");
+                bool both = edgeExe != null && chromeExe != null;
+
+                dialog.Controls.AddRange(new Control[] { heading, info, path, hint, steps });
+
+                if (edgeExe != null)
+                {
+                    SoftButton edge = new SoftButton();
+                    edge.Text = "Open Edge";
+                    edge.CornerRadius = S(8);
+                    Place(edge, 24, 207, both ? 170 : 352, 40);
+                    edge.Click += delegate { CopyInstallPath(); OpenExtensions("Edge", edgeExe); };
+                    dialog.Controls.Add(edge);
+                }
+                if (chromeExe != null)
+                {
+                    SoftButton chrome = new SoftButton();
+                    chrome.Text = "Open Chrome";
+                    chrome.CornerRadius = S(8);
+                    Place(chrome, both ? 206 : 24, 207, both ? 170 : 352, 40);
+                    chrome.Click += delegate { CopyInstallPath(); OpenExtensions("Chrome", chromeExe); };
+                    dialog.Controls.Add(chrome);
+                }
+                Action openFolder = delegate
+                {
+                    try { Process.Start("explorer.exe", "\"" + Updater.InstallDir + "\""); }
+                    catch (Exception ex) { MessageBox.Show(dialog, ex.Message); }
+                };
+                if (edgeExe == null && chromeExe == null)
+                {
+                    steps.Text = "Edge or Chrome was not detected.\nOpen the folder to set up mini-x manually.";
+                    SoftButton folderButton = new SoftButton();
+                    folderButton.Text = "Open installation folder";
+                    folderButton.CornerRadius = S(8);
+                    Place(folderButton, 24, 207, 352, 40);
+                    folderButton.Click += delegate { openFolder(); };
+                    dialog.Controls.Add(folderButton);
+                }
+                else
+                {
+                    LinkLabel folder = new LinkLabel();
+                    folder.Text = "Open installation folder";
+                    folder.TextAlign = ContentAlignment.MiddleCenter;
+                    folder.LinkColor = Color.FromArgb(133, 139, 149);
+                    Place(folder, 24, 253, 352, 24);
+                    folder.LinkClicked += delegate { openFolder(); };
+                    dialog.Controls.Add(folder);
+                }
+                dialog.ShowDialog(this);
+            }
+        }
+
         public LauncherForm()
         {
             AutoScaleMode = AutoScaleMode.None;
@@ -401,6 +562,21 @@ namespace MiniX
 
             Place(update, 35, 183, 290, 44);
 
+            LinkLabel setup = new LinkLabel();
+            setup.Text = "Browser setup";
+            setup.TextAlign = ContentAlignment.MiddleCenter;
+            setup.LinkColor = Color.FromArgb(133, 139, 149);
+            setup.ActiveLinkColor = BrandBlue;
+            setup.VisitedLinkColor = setup.LinkColor;
+            setup.LinkBehavior = LinkBehavior.HoverUnderline;
+            setup.Visible = installedVersion != null;
+            Place(setup, 35, 242, 110, 24);
+            if (setup.Visible) Place(releases, 145, 242, 180, 24);
+            setup.LinkClicked += delegate
+            {
+                ShowBrowserSetup(installedVersion, false);
+            };
+
             bool updating = false;
 
             FormClosing += delegate(object sender, FormClosingEventArgs e)
@@ -412,6 +588,7 @@ namespace MiniX
             {
                 updating = true;
                 update.Enabled = false;
+                setup.Enabled = false;
                 update.Text = "Checking for updates...";
                 update.Invalidate();
 
@@ -430,6 +607,8 @@ namespace MiniX
                         Updater.Run(message => progress.Report(message)));
 
                     installedVersion = result.Version;
+                    setup.Visible = true;
+                    Place(releases, 145, 242, 180, 24);
                     releases.Text = "v" + result.Version + " · Release notes";
                     releases.LinkArea = new LinkArea(0, releases.Text.Length);
 
@@ -437,13 +616,7 @@ namespace MiniX
                     {
                         update.Text = "Installed successfully";
                         update.Refresh();
-                        MessageBox.Show(this,
-                            "mini-x v" + result.Version +
-                            " installed successfully.\n\n" +
-                            "Open your browser's extensions page, enable Developer mode and select Load unpacked.\n\n" +
-                            "The installation folder will now open.",
-                            "mini-x", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                        Process.Start("explorer.exe", "\"" + Updater.InstallDir + "\"");
+                        ShowBrowserSetup(result.Version, true);
                     }
                     else if (result.Updated)
                     {
@@ -470,13 +643,14 @@ namespace MiniX
                     updating = false;
                     update.Text = installedVersion == null ? "Install" : "Update";
                     update.Enabled = true;
+                    setup.Enabled = true;
                     update.Invalidate();
                 }
             };
 
             Controls.AddRange(new Control[]
             {
-                logo, title, subtitle, update, releases
+                logo, title, subtitle, update, setup, releases
             });
 
             ResumeLayout(false);
