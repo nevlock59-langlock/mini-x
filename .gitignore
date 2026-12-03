@@ -21,3 +21,9 @@ node_modules/
 # Build artifacts
 dist/
 *.zip
+# Local patch backups
+*.bak
+.minix-backups/
+patch_*.py
+__pycache__/
+/launcher/*.exe

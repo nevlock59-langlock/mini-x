@@ -45,9 +45,13 @@ async function streamCompletion(
         }
     );
 
-    if (!response.ok) {
-        throw new Error(`API ${response.status}`);
-    }
+if (!response.ok) {
+    const detail = await response.text();
+
+    console.error("[Mini-X API Error]", response.status, detail);
+
+    throw new Error(`API ${response.status}: ${detail}`);
+}
 
     if (!response.body) {
         throw new Error("No response stream");

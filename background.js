@@ -3,30 +3,25 @@ importScripts(
     "llm.js",
     "retrieval.js",
     "budget.js",
-    "agent.js"
+    "agent.js",
+    "openrouter.js"
 );
 
-chrome.action.onClicked.addListener(async (tab) => {
-    if (!tab.id) return;
-
-    try {
-        await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            files: [
-                "lib/marked.umd.js",
-                "lib/purify.min.js",
-		"lib/mermaid.min.js",
-                "context.js",
-                "overlay.js"
-            ]
-        });
-    } catch (error) {
-        console.error("Mini-X:", error);
+const UI_FILES = ["lib/marked.umd.js","lib/purify.min.js","lib/mermaid.min.js","lib/katex/katex.min.js","lib/katex/contrib/auto-render.min.js","context.js","overlay.js"];
+async function injectUI(tabId, automatic=false) {
+    if (automatic) {
+        const [result] = await chrome.scripting.executeScript({target:{tabId},func:()=>!!document.getElementById("mini-x-host")});
+        if(result?.result) return;
     }
+    await chrome.scripting.executeScript({target:{tabId},files:UI_FILES});
+}
+chrome.action.onClicked.addListener(async tab=>{
+    if(!tab.id)return;
+    try{await injectUI(tab.id);}catch(e){console.error("Mini-X:",e.message);}
 });
 
 chrome.runtime.onConnect.addListener((port) => {
-    if (port.name !== "MINIX_STREAM") return;
+    if (port.name !== "MINIX_STREAM" || port.sender?.id !== chrome.runtime.id || !port.sender?.tab?.id || port.sender.frameId !== 0) return;
 
     const controller = new AbortController();
 
@@ -65,7 +60,7 @@ chrome.runtime.onConnect.addListener((port) => {
         started = true;
 
         try {
-            await runAgent(
+            await runSelectedProvider(
                 request,
                 controller.signal,
                 (delta) => emit({
@@ -102,5 +97,111 @@ chrome.runtime.onMessage.addListener((request, sender, respond) => {
         await check();
         respond({image});
     })().catch(error => respond({error:error.message}));
+    return true;
+});
+
+function safePageSource(value) {
+    if (typeof value !== "string" || value.length > 4096) return "";
+    try {
+        const url = new URL(value);
+        if (! ["http:", "https:"].includes(url.protocol)) return "";
+        if (url.username || url.password) return "";
+        return url.origin + url.pathname;
+    } catch { return ""; }
+}
+
+const SESSION_PREFIX="minix-local:";
+let storageQueue=Promise.resolve();
+async function sessionKey(tabId,url) {
+    const parsed=new URL(url); parsed.hash="";
+    const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(parsed.href));
+    return SESSION_PREFIX+tabId+":"+Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,"0")).join("");
+}
+function enqueue(fn){const task=storageQueue.catch(()=>{}).then(fn); storageQueue=task;return task;}
+function safeGeometry(g){return Object.fromEntries(["left","top","right","bottom","width","height","maxWidth","maxHeight"].map(k=>[k,typeof g?.[k]==="string"&&/^(?:auto|none|\d+(?:\.\d+)?(?:px|vw|vh))?$/.test(g[k])?g[k]:""]));}
+chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
+    if(!["MINIX_LOCAL_LOAD","MINIX_LOCAL_UI","MINIX_LOCAL_HISTORY"].includes(msg?.type))return;
+    enqueue(async()=>{
+        if(!Number.isInteger(sender.tab?.id)||sender.frameId!==0)throw new Error("Invalid session source");
+        const key=await sessionKey(sender.tab.id,sender.url||sender.tab.url);
+        if(msg.type==="MINIX_LOCAL_LOAD") {const data=await chrome.storage.session.get([key+":ui",key+":history"]);return {ok:true,ui:data[key+":ui"],history:data[key+":history"]||[]};}
+        if(msg.type==="MINIX_LOCAL_UI"){
+            const u=msg.ui||{};
+            await chrome.storage.session.set({[key+":ui"]:{open:u.open===true,minimized:u.minimized===true,maximized:u.maximized===true,geometry:safeGeometry(u.geometry),normalGeometry:safeGeometry(u.normalGeometry),draft:String(u.draft||"").slice(0,32000),autoContext:u.autoContext!==false}});
+        }else{
+            const history=[]; const incoming=Array.isArray(msg.history)?msg.history.slice(-100):[];
+            for(let i=0;i+1<incoming.length;i+=2){const a=incoming[i],b=incoming[i+1];if(a?.role==="user"&&b?.role==="assistant"&&typeof a.content==="string"&&typeof b.content==="string")history.push({role:a.role,content:a.content},{role:b.role,content:b.content,...(safePageSource(b.sourceUrl)?{sourceUrl:safePageSource(b.sourceUrl)}:{})});}
+            while(history.length&&new TextEncoder().encode(JSON.stringify(history)).length>524288)history.splice(0,2);
+            await chrome.storage.session.set({[key+":history"]:history});
+        }
+        return {ok:true};
+    }).then(respond,e=>respond({ok:false,error:e.message}));return true;
+});
+chrome.tabs.onUpdated.addListener((id,change,tab)=>{
+    if(change.status!=="complete"||!tab.url)return;
+    enqueue(async()=>{const key=await sessionKey(id,tab.url)+":ui";return (await chrome.storage.session.get(key))[key]?.open;}).then(open=>{if(open)return injectUI(id,true);}).catch(e=>console.debug("[Mini-X auto-open]",e.message));
+});
+chrome.tabs.onRemoved.addListener(id=>{enqueue(async()=>{const all=await chrome.storage.session.get(null);const keys=Object.keys(all).filter(k=>k.startsWith(SESSION_PREFIX+id+":"));if(keys.length)await chrome.storage.session.remove(keys);}).catch(()=>{});});
+
+
+// Experimental OpenRouter authentication. No inference routing in this phase.
+const OR_KEY = "minix:openrouter:session-key";
+let orBusy = false;
+function orRandom() {
+    return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+async function orConnect() {
+    if (orBusy) throw new Error("인증 진행 중입니다.");
+    orBusy = true;
+    try {
+        const verifier = orRandom();
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
+        const challenge = btoa(String.fromCharCode(...new Uint8Array(digest)))
+            .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const callback = chrome.identity.getRedirectURL("openrouter/" + orRandom());
+        const auth = new URL("https://openrouter.ai/auth");
+        auth.search = new URLSearchParams({callback_url: callback, code_challenge: challenge, code_challenge_method: "S256"}).toString();
+        let result;
+        try { result = await chrome.identity.launchWebAuthFlow({url: auth.href, interactive: true}); }
+        catch { throw new Error("로그인이 취소되었거나 콜백을 받지 못했습니다."); }
+        const returned = new URL(result);
+        const expected = new URL(callback);
+        if (returned.origin !== expected.origin || returned.pathname !== expected.pathname)
+            throw new Error("OAuth 콜백 주소가 일치하지 않습니다.");
+        const code = returned.searchParams.get("code");
+        if (!code || returned.searchParams.get("error")) throw new Error("인증 코드가 없습니다.");
+        const response = await fetch("https://openrouter.ai/api/v1/auth/keys", {
+            method: "POST", headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({code, code_verifier: verifier, code_challenge_method: "S256"}),
+            redirect: "error", credentials: "omit", signal: AbortSignal.timeout(30000)
+        });
+        if (!response.ok) throw new Error("키 교환 실패: HTTP " + response.status);
+        const data = await response.json();
+        if (typeof data.key !== "string" || !data.key) throw new Error("API 키가 반환되지 않았습니다.");
+        await chrome.storage.session.set({[OR_KEY]: data.key});
+    } finally { orBusy = false; }
+}
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+    if (msg?.type === "MINIX_OPEN_PROVIDER_SETTINGS") {
+        if (sender.id !== chrome.runtime.id || !sender.tab?.id || sender.frameId !== 0) return;
+        chrome.windows.create({url: chrome.runtime.getURL("provider-settings.html"),type:"popup",width:460,height:700,focused:true})
+            .then(() => respond({ok:true}), () => respond({ok:false,error:"설정 페이지를 열지 못했습니다."}));
+        return true;
+    }
+    if (! ["MINIX_OR_STATUS", "MINIX_OR_CONNECT", "MINIX_OR_DISCONNECT"].includes(msg?.type)) return;
+    // Only the extension-owned settings page may initiate authentication or manage keys.
+    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL("provider-settings.html")) return;
+    (async () => {
+        if (msg.type === "MINIX_OR_CONNECT") {
+            if ((await chrome.storage.session.get(OR_KEY))[OR_KEY]) return {ok:true,connected:true};
+            await orConnect();
+        }
+        if (msg.type === "MINIX_OR_DISCONNECT") {
+            if (orBusy) throw new Error("인증 진행 중입니다.");
+            await chrome.storage.session.remove([OR_KEY, OR_PREF]);
+        }
+        return {ok:true,connected:!!(await chrome.storage.session.get(OR_KEY))[OR_KEY]};
+    })().then(respond, e => respond({ok:false,error:e.message}));
     return true;
 });
