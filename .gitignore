@@ -26,3 +26,4 @@ dist/
 .minix-backups/
 patch_*.py
 __pycache__/
+/launcher/*.exe
