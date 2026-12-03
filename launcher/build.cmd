@@ -16,10 +16,10 @@ set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
  /reference:System.IO.Compression.FileSystem.dll ^
  /win32icon:MiniX.ico ^
  /resource:..\icons\feather128.png,MiniX.Logo ^
- /out:"Mini-X Launcher.exe" ^
+ /out:mini-x-launcher.exe ^
  Program.cs Updater.cs
 
 if errorlevel 1 exit /b 1
 
 echo Build completed.
-dir "Mini-X Launcher.exe"
+dir mini-x-launcher.exe

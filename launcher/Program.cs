@@ -1,4 +1,4 @@
-﻿﻿
+﻿﻿﻿
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -345,7 +345,6 @@ namespace MiniX
                 ContentAlignment.MiddleCenter;
 
             Place(subtitle, 0, 137, 360, 25);
-            Label status = new Label();
 
             string installedVersion = null;
 
@@ -358,18 +357,34 @@ namespace MiniX
                 // Invalid local manifest.
             }
 
-            status.Text = installedVersion == null
-                ? ""
-                : "v" + installedVersion;
+            // Release notes
+            LinkLabel releases = new LinkLabel();
 
-            status.Font = new Font(
-                "Segoe UI Variable Text", 9F
-            );
+            releases.Text = installedVersion == null
+                ? "Release notes"
+                : "v" + installedVersion + " · Release notes";
 
-            status.ForeColor = Color.FromArgb(133, 139, 149);
-            status.TextAlign = ContentAlignment.MiddleCenter;
+            releases.LinkArea = new LinkArea(0, releases.Text.Length);
 
-            Place(status, 0, 160, 360, 20);
+            releases.TextAlign =
+                ContentAlignment.MiddleCenter;
+            releases.LinkColor =
+                Color.FromArgb(133, 139, 149);
+
+            releases.ActiveLinkColor = BrandBlue;
+
+            releases.VisitedLinkColor =
+                Color.FromArgb(133, 139, 149);
+
+            releases.LinkBehavior =
+                LinkBehavior.HoverUnderline;
+
+            Place(releases, 0, 242, 360, 24);
+
+            releases.LinkClicked += delegate
+            {
+                Process.Start(ReleasesUrl);
+            };
 
 
             // Soft blue update button
@@ -415,7 +430,8 @@ namespace MiniX
                         Updater.Run(message => progress.Report(message)));
 
                     installedVersion = result.Version;
-                    status.Text = "v" + result.Version;
+                    releases.Text = "v" + result.Version + " · Release notes";
+                    releases.LinkArea = new LinkArea(0, releases.Text.Length);
 
                     if (result.FirstInstall)
                     {
@@ -458,34 +474,9 @@ namespace MiniX
                 }
             };
 
-            // Release notes
-            LinkLabel releases = new LinkLabel();
-
-            releases.Text = "Release notes";
-
-            releases.TextAlign =
-                ContentAlignment.MiddleCenter;
-            releases.LinkColor =
-                Color.FromArgb(133, 139, 149);
-
-            releases.ActiveLinkColor = BrandBlue;
-
-            releases.VisitedLinkColor =
-                Color.FromArgb(133, 139, 149);
-
-            releases.LinkBehavior =
-                LinkBehavior.HoverUnderline;
-
-            Place(releases, 0, 242, 360, 24);
-
-            releases.LinkClicked += delegate
-            {
-                Process.Start(ReleasesUrl);
-            };
-
             Controls.AddRange(new Control[]
             {
-                logo, title, subtitle, status, update, releases
+                logo, title, subtitle, update, releases
             });
 
             ResumeLayout(false);
