@@ -239,10 +239,17 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 
 // Separate bookmark API; never routes title generation through a cloud provider.
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
-    if(!['MINIX_BOOKMARK_LIST','MINIX_BOOKMARK_SAVE','MINIX_BOOKMARK_RENAME','MINIX_BOOKMARK_FAVORITE','MINIX_BOOKMARK_DELETE','MINIX_BOOKMARK_RESUME','MINIX_BOOKMARK_TITLE'].includes(msg?.type))return;
+    if(!['MINIX_BOOKMARK_LIST','MINIX_BOOKMARK_SAVE','MINIX_BOOKMARK_RENAME','MINIX_BOOKMARK_FAVORITE','MINIX_BOOKMARK_DELETE','MINIX_BOOKMARK_RESUME','MINIX_BOOKMARK_TITLE','MINIX_SCRIPT_BOOKMARK_SAVE','MINIX_SCRIPT_BOOKMARK_GET'].includes(msg?.type))return;
     if(sender.id!==chrome.runtime.id||!Number.isInteger(sender.tab?.id)||sender.frameId!==0)return;
     (async()=>{
         switch(msg.type){
+            case 'MINIX_SCRIPT_BOOKMARK_SAVE': return {ok:true,item:await MiniXBookmarks.saveScript(msg)};
+            case 'MINIX_SCRIPT_BOOKMARK_GET': {
+                if(typeof msg.id!=='string'||msg.id.length>64)throw new Error('Invalid bookmark ID');
+                const row=await MiniXBookmarks.get(msg.id);
+                if(!row||row.kind!=='script'||typeof row.code!=='string')throw new Error('스크립트 북마크를 찾을 수 없습니다.');
+                return {ok:true,script:{id:row.id,title:row.title,language:row.language,code:row.code}};
+            }
             case 'MINIX_BOOKMARK_LIST': return {ok:true,items:await MiniXBookmarks.list()};
             case 'MINIX_BOOKMARK_SAVE': {
                 if(MiniXBookmarks.url(msg.resumeUrl)!==MiniXBookmarks.url(sender.url))throw new Error('페이지가 변경되었습니다. 다시 저장해 주세요.');
@@ -265,6 +272,7 @@ chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
             case 'MINIX_BOOKMARK_RESUME': {
                 const row=await MiniXBookmarks.get(msg.id);
                 if(!row)throw new Error('북마크를 찾을 수 없습니다.');
+                if(row.kind==='script')throw new Error('Script bookmarks cannot be resumed as conversations');
                 const url=MiniXBookmarks.url(row.resumeUrl);
                 const tab=await chrome.tabs.create({url:'about:blank',active:true});
                 const pendingKey=SESSION_PREFIX+tab.id+':bookmark-resume';

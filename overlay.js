@@ -1465,6 +1465,13 @@ function renderMarkdown(element, text, streaming = false) {
         });
 
         actions.appendChild(button);
+        if(!code.classList.contains("language-mermaid")) {
+            const save=document.createElement("button");save.type="button";save.className="code-copy";
+            save.title="코드 북마크에 저장";save.setAttribute("aria-label",save.title);
+            save.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>북마크</span>';
+            save.addEventListener("click",e=>{if(!e.isTrusted)return;openScriptBookmark(code,save);});
+            actions.appendChild(save);
+        }
         pre.after(actions);
 
         if (code.classList.contains("language-mermaid")) {
@@ -2129,6 +2136,48 @@ captureButton.onclick = async () => {
         b.onclick=e=>{if(e.isTrusted)handler(b);};return b;
     }
     function closeBookmarks(){bmRevision++;bmDraft=null;bmPanel.hidden=true;bmToggle.setAttribute("aria-expanded","false");bmReturnFocus.focus();}
+    function openScriptBookmark(code,button){
+        if(bmBusy||restoring||isGenerating||providerPending||capturing)return;
+        const source=code.textContent;
+        if(!source.trim()||source.length>24000||new TextEncoder().encode(source).length>96000){flashBookmark("스크립트는 24,000자 이하만 저장 가능");return;}
+        const tag=[...code.classList].find(x=>x.startsWith("language-"));
+        const candidate=tag?tag.slice(9):"text";
+        const language=/^[a-zA-Z0-9_+.#-]{1,32}$/.test(candidate)?candidate:"text";
+        if(!providerPanel.hidden)closeProviderPanel();
+        bmRevision++;bmDraft={kind:"script",code:source,language};bmReturnFocus=button;
+        panel.classList.remove("minimized");bmPanel.hidden=false;bmToggle.setAttribute("aria-expanded","false");
+        bmTitle.value=language+" 스크립트";
+        shadow.getElementById("minix-bm-page").textContent=language+" · "+source.length+"자";
+        shadow.getElementById("minix-bm-note").textContent="코드를 이 브라우저에 텍스트로 저장합니다. 실행되지 않습니다. 비밀키나 개인정보를 저장하지 마세요.";
+        bmEdit.hidden=false;bmListView.hidden=true;bmStatus.textContent="";bmTitle.focus();bmTitle.select();
+    }
+    function scriptButton(label,handler){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=e=>{if(e.isTrusted)void handler(b);};return b;}
+    function appendScriptCard(item,revision){
+        const card=document.createElement("article");card.className="bm-item";
+        const name=document.createElement("strong");name.textContent=item.title;
+        const meta=document.createElement("div");meta.className="bm-meta";meta.textContent="스크립트 · "+item.language+" · "+new Date(item.createdAt).toLocaleString();
+        const actions=document.createElement("div");actions.className="bm-actions";
+        async function run(button,task){if(bmBusy)return;bmBusy=true;button.disabled=true;try{await task();}catch(e){if(revision===bmRevision)bmError(e);}finally{bmBusy=false;button.disabled=false;}}
+        actions.append(bmIconButton(item.favorite?"즐겨찾기 해제":"즐겨찾기 추가","favorite",button=>run(button,async()=>{
+            await bmRequest("MINIX_BOOKMARK_FAVORITE",{id:item.id,favorite:!item.favorite});if(revision===bmRevision&&!bmPanel.hidden)await showBookmarks();
+        }),Boolean(item.favorite)),scriptButton("복사",button=>run(button,async()=>{
+            const {script}=await bmRequest("MINIX_SCRIPT_BOOKMARK_GET",{id:item.id});if(revision!==bmRevision||bmPanel.hidden)return;await copyCode(script.code);bmStatus.textContent="코드 복사 완료";
+        })),scriptButton("대화로 가져오기",button=>run(button,async()=>{
+            if(restoring||isGenerating||providerPending||capturing)throw new Error("현재 작업이 끝난 뒤 가져오세요.");
+            const oldEpoch=epoch;const {script}=await bmRequest("MINIX_SCRIPT_BOOKMARK_GET",{id:item.id});
+            if(revision!==bmRevision||bmPanel.hidden||oldEpoch!==epoch)return;
+            if(restoring||isGenerating||providerPending||capturing)throw new Error("현재 작업이 끝난 뒤 가져오세요.");
+            const ticks=String.fromCharCode(96);const fence=ticks.repeat(Math.max(3,...(script.code.match(/`+/g)||[]).map(x=>x.length+1)));
+            const language=/^[a-zA-Z0-9_+.#-]{1,32}$/.test(script.language)?script.language:"text";
+            const block=fence+language+"\n"+script.code+"\n"+fence;
+            const next=(input.value?input.value+"\n\n":"")+block+"\n\n";
+            if(next.length>32000)throw new Error("입력창 32,000자 한도를 초과합니다. 기존 초안을 줄여 주세요.");
+            input.value=next;closeBookmarks();saveUI();input.focus();input.setSelectionRange(next.length,next.length);
+        })),bmIconButton("스크립트 삭제","delete",button=>run(button,async()=>{
+            if(!window.confirm("이 스크립트를 삭제할까요?"))return;await bmRequest("MINIX_BOOKMARK_DELETE",{id:item.id});if(revision===bmRevision&&!bmPanel.hidden)await showBookmarks();
+        })));
+        card.append(name,meta,actions);bmList.append(card);
+    }
     async function showBookmarks(){
         const revision=++bmRevision;
         bmDraft=null;bmEdit.hidden=true;bmListView.hidden=false;
@@ -2138,6 +2187,7 @@ captureButton.onclick = async () => {
             if(revision!==bmRevision||bmPanel.hidden)return;
             bmStatus.textContent=items.length?`${items.length}개 · ▷ 버튼을 눌러 대화를 이어갈 수 있습니다.`:"아직 저장된 대화가 없습니다.";
             for(const item of items){
+                if(item.kind==="script"){appendScriptCard(item,revision);continue;}
                 const card=document.createElement("article");card.className="bm-item";
                 const name=document.createElement("strong");name.textContent=item.title;
                 const page=document.createElement("div");page.className="bm-meta";page.textContent=item.pageTitle||item.resumeUrl;
@@ -2193,7 +2243,8 @@ captureButton.onclick = async () => {
         if(!e.isTrusted||bmBusy||!bmDraft||!bmTitle.value.trim())return;
         const draft=bmDraft;const revision=++bmRevision;bmBusy=true;bmSave.disabled=true;
         try{
-            if(draft.id)await bmRequest("MINIX_BOOKMARK_RENAME",{id:draft.id,title:bmTitle.value});
+            if(draft.kind==="script")await bmRequest("MINIX_SCRIPT_BOOKMARK_SAVE",{...draft,title:bmTitle.value});
+            else if(draft.id)await bmRequest("MINIX_BOOKMARK_RENAME",{id:draft.id,title:bmTitle.value});
             else{if(draft.resumeUrl!==location.href)throw new Error("페이지가 변경되었습니다. 다시 저장해 주세요.");await bmRequest("MINIX_BOOKMARK_SAVE",{...draft,title:bmTitle.value});}
             if(revision===bmRevision&&!bmPanel.hidden){if(draft.id)await showBookmarks();else{closeBookmarks();flashBookmark("저장 완료",true);}}
         }catch(e){if(revision===bmRevision)bmError(e);}finally{bmBusy=false;bmSave.disabled=false;}
