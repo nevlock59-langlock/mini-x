@@ -239,16 +239,17 @@ chrome.runtime.onMessage.addListener((msg, sender, respond) => {
 
 // Separate bookmark API; never routes title generation through a cloud provider.
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
-    if(!['MINIX_BOOKMARK_LIST','MINIX_BOOKMARK_SAVE','MINIX_BOOKMARK_RENAME','MINIX_BOOKMARK_FAVORITE','MINIX_BOOKMARK_DELETE','MINIX_BOOKMARK_RESUME','MINIX_BOOKMARK_TITLE','MINIX_SCRIPT_BOOKMARK_SAVE','MINIX_SCRIPT_BOOKMARK_GET'].includes(msg?.type))return;
+    if(!['MINIX_BOOKMARK_LIST','MINIX_BOOKMARK_SAVE','MINIX_BOOKMARK_RENAME','MINIX_BOOKMARK_FAVORITE','MINIX_BOOKMARK_DELETE','MINIX_BOOKMARK_RESUME','MINIX_BOOKMARK_TITLE','MINIX_SCRIPT_BOOKMARK_SAVE','MINIX_SCRIPT_BOOKMARK_GET','MINIX_SCRIPT_BOOKMARK_UPDATE'].includes(msg?.type))return;
     if(sender.id!==chrome.runtime.id||!Number.isInteger(sender.tab?.id)||sender.frameId!==0)return;
     (async()=>{
         switch(msg.type){
+            case 'MINIX_SCRIPT_BOOKMARK_UPDATE': return {ok:true,item:await MiniXBookmarks.reviseScript(msg)};
             case 'MINIX_SCRIPT_BOOKMARK_SAVE': return {ok:true,item:await MiniXBookmarks.saveScript(msg)};
             case 'MINIX_SCRIPT_BOOKMARK_GET': {
                 if(typeof msg.id!=='string'||msg.id.length>64)throw new Error('Invalid bookmark ID');
                 const row=await MiniXBookmarks.get(msg.id);
                 if(!row||row.kind!=='script'||typeof row.code!=='string')throw new Error('스크립트 북마크를 찾을 수 없습니다.');
-                return {ok:true,script:{id:row.id,title:row.title,language:row.language,code:row.code}};
+                return {ok:true,script:{id:row.id,title:row.title,language:row.language,code:row.code,revision:row.revision||1}};
             }
             case 'MINIX_BOOKMARK_LIST': return {ok:true,items:await MiniXBookmarks.list()};
             case 'MINIX_BOOKMARK_SAVE': {

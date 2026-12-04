@@ -1387,7 +1387,7 @@ function renderProtectedMath(element, formulas) {
     });
 }
 
-function renderMarkdown(element, text, streaming = false) {
+function renderMarkdown(element, text, streaming = false, revisionTarget = null) {
     const math = protectMath(text);
     element.innerHTML = DOMPurify.sanitize(
         marked.parse(math.text),
@@ -1470,6 +1470,19 @@ function renderMarkdown(element, text, streaming = false) {
             save.title="코드 북마크에 저장";save.setAttribute("aria-label",save.title);
             save.innerHTML='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>북마크</span>';
             save.addEventListener("click",e=>{if(!e.isTrusted)return;openScriptBookmark(code,save);});
+            if(revisionTarget){
+                const update=document.createElement("button");update.type="button";update.className="code-copy";update.dataset.overwriteIcon="1";update.innerHTML="<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 11a8 8 0 1 0-2.3 5.7L20 14\"/><path d=\"M20 4v7h-7\"/></svg><span>덮어쓰기</span>";
+                update.addEventListener("click",async e=>{
+                    if(!e.isTrusted||bmBusy||isGenerating||providerPending||restoring||capturing)return;
+                    if(!window.confirm(revisionTarget.title+" · Rev. "+revisionTarget.revision+"을 이 코드로 덮어쓸까요?"))return;
+                    const tag=[...code.classList].find(x=>x.startsWith("language-"));
+                    bmBusy=true;update.disabled=true;
+                    try{await bmRequest("MINIX_SCRIPT_BOOKMARK_UPDATE",{id:revisionTarget.id,expectedRevision:revisionTarget.revision,code:code.textContent,language:tag?tag.slice(9):revisionTarget.language});update.textContent="✓ 덮어쓰기 완료";}
+                    catch(err){update.innerHTML="<svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 11a8 8 0 1 0-2.3 5.7L20 14\"/><path d=\"M20 4v7h-7\"/></svg><span>덮어쓰기 실패</span>";window.alert(err.message);update.disabled=false;}
+                    finally{bmBusy=false;}
+                });
+                actions.appendChild(update);
+            }
             actions.appendChild(save);
         }
         pre.after(actions);
@@ -1708,7 +1721,7 @@ function finishStream(state, status, error = "") {
 
         renderMarkdown(
             state.element,
-            state.content
+            state.content, false, status === "DONE" ? state.revisionTarget : null
         );
 
         const sourceUrl = status === "DONE" && (state.contextDelivered || state.imageDelivered) ? state.sourceUrl : "";
@@ -1802,6 +1815,8 @@ async function send() {
     if (image) messages.appendChild(makeImageCard(image, true));
     addMessage(text, "user");
 
+    const revisionTarget = pendingScriptRevision && text.includes(pendingScriptRevision.block.trim()) ? pendingScriptRevision : null;
+    pendingScriptRevision = null;
     input.value = "";
     saveUI();
     pageImage = null;
@@ -1824,6 +1839,7 @@ const state = {
     port: null,
     element,
     userMessage,
+    revisionTarget,
     contextCard,
     sourceUrl,
     contextDelivered: false,
@@ -2040,6 +2056,7 @@ captureButton.onclick = async () => {
     const welcome = messages.querySelector(".welcome").cloneNode(true);
     let restoring = true;
     let epoch = 0;
+    let pendingScriptRevision = null;
     let queue = Promise.resolve();
     function request(type, data={}) {
         const msg={type,...data};
@@ -2072,6 +2089,7 @@ captureButton.onclick = async () => {
         clearTimeout(clearChatFlashTimer);
         clearChatFlashTimer=setTimeout(()=>clearChatButton.classList.remove("is-cleared"),450);
         epoch++;
+        pendingScriptRevision=null;
         if(activeStream) {
             const state=activeStream; activeStream=null;
             clearInterval(state.heartbeat);
@@ -2155,7 +2173,7 @@ captureButton.onclick = async () => {
     function appendScriptCard(item,revision){
         const card=document.createElement("article");card.className="bm-item";
         const name=document.createElement("strong");name.textContent=item.title;
-        const meta=document.createElement("div");meta.className="bm-meta";meta.textContent="스크립트 · "+item.language+" · "+new Date(item.createdAt).toLocaleString();
+        const meta=document.createElement("div");meta.className="bm-meta";meta.textContent="스크립트 · "+item.language+" · Rev. "+(item.revision||1)+" · "+new Date(item.updatedAt).toLocaleString();
         const actions=document.createElement("div");actions.className="bm-actions";
         async function run(button,task){if(bmBusy)return;bmBusy=true;button.disabled=true;try{await task();}catch(e){if(revision===bmRevision)bmError(e);}finally{bmBusy=false;button.disabled=false;}}
         actions.append(bmIconButton(item.favorite?"즐겨찾기 해제":"즐겨찾기 추가","favorite",button=>run(button,async()=>{
@@ -2172,6 +2190,7 @@ captureButton.onclick = async () => {
             const block=fence+language+"\n"+script.code+"\n"+fence;
             const next=(input.value?input.value+"\n\n":"")+block+"\n\n";
             if(next.length>32000)throw new Error("입력창 32,000자 한도를 초과합니다. 기존 초안을 줄여 주세요.");
+            pendingScriptRevision = input.value.trim() ? null : {...script,block};
             input.value=next;closeBookmarks();saveUI();input.focus();input.setSelectionRange(next.length,next.length);
         })),bmIconButton("스크립트 삭제","delete",button=>run(button,async()=>{
             if(!window.confirm("이 스크립트를 삭제할까요?"))return;await bmRequest("MINIX_BOOKMARK_DELETE",{id:item.id});if(revision===bmRevision&&!bmPanel.hidden)await showBookmarks();

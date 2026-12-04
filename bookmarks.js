@@ -45,15 +45,33 @@ const MiniXBookmarks = (() => {
     }
     function title(value) {const t=String(value||'').replace(/\s+/g,' ').trim().slice(0,100);if(!t)throw new Error('제목을 입력하세요.');return t;}
     function summary(row) {
-        const {history,code,...rest}=row;
-        return {...rest,kind:row.kind==='script'?'script':'conversation',messageCount:Array.isArray(history)?history.length:0};
+        const {history,code,previous,...rest}=row;
+        return {...rest,kind:row.kind==='script'?'script':'conversation',...(row.kind==='script'?{revision:row.revision||1}:{}),messageCount:Array.isArray(history)?history.length:0};
     }
     async function saveScript(data) {
         if(typeof data.code!=='string'||!data.code.trim()||data.code.length>24000||new TextEncoder().encode(data.code).length>96000)throw new Error('스크립트는 24,000자 이하여야 합니다.');
         const language=typeof data.language==='string'&&/^[a-zA-Z0-9_+.#-]{1,32}$/.test(data.language)?data.language:'text';
-        const row={id:crypto.randomUUID(),kind:'script',title:title(data.title),language,code:data.code,createdAt:Date.now(),updatedAt:Date.now(),favorite:false};
+        const row={id:crypto.randomUUID(),kind:'script',revision:1,title:title(data.title),language,code:data.code,createdAt:Date.now(),updatedAt:Date.now(),favorite:false};
         await transaction('readwrite',(s,done,fail)=>{const count=s.count();count.onsuccess=()=>{if(count.result>=MAX_ITEMS){fail(new Error('북마크 200개 한도에 도달했습니다.'));return;}s.add(row);};});
         return summary(row);
+    }
+    function reviseScript(data) {
+        if(typeof data.id!=='string'||data.id.length>64||!Number.isSafeInteger(data.expectedRevision)||data.expectedRevision<1)throw new Error('Invalid script revision');
+        if(typeof data.code!=='string'||!data.code.trim()||data.code.length>24000||new TextEncoder().encode(data.code).length>96000)throw new Error('스크립트는 24,000자 이하여야 합니다.');
+        return transaction('readwrite',(s,done,fail)=>{
+            const r=s.get(data.id);
+            r.onsuccess=()=>{
+                const row=r.result;
+                if(!row||row.kind!=='script'){fail(new Error('스크립트를 찾을 수 없습니다.'));return;}
+                const revision=row.revision||1;
+                if(revision!==data.expectedRevision){fail(new Error('다른 곳에서 갱신되었습니다. 다시 가져오세요.'));return;}
+                const language=(typeof data.language==='string'&&/^[a-zA-Z0-9_+.#-]{1,32}$/.test(data.language)?data.language:'text');
+                const code=data.code;
+                const updated={...row,code,language,revision:revision+1,updatedAt:Date.now()};
+                delete updated.previous;
+                s.put(updated);done(summary(updated));
+            };
+        });
     }
     async function save(data) {
         const row={id:crypto.randomUUID(),title:title(data.title),pageTitle:String(data.pageTitle||'').slice(0,300),resumeUrl:url(data.resumeUrl),createdAt:Date.now(),updatedAt:Date.now(),favorite:false,history:history(data.history)};
@@ -68,5 +86,5 @@ const MiniXBookmarks = (() => {
         if(typeof value!=='boolean')throw new Error('Invalid favorite state');
         return transaction('readwrite',(s,done,fail)=>{const r=s.get(id);r.onsuccess=()=>{if(!r.result){fail(new Error('북마크를 찾을 수 없습니다.'));return;}const row={...r.result,favorite:value};s.put(row);done(summary(row));};});
     }
-    return {save,saveScript,list,get,remove,rename,setFavorite,url,history};
+    return {save,saveScript,reviseScript,list,get,remove,rename,setFavorite,url,history};
 })();
