@@ -444,6 +444,35 @@ position: relative;
     </style>
 
         <div class="panel">
+            <style>
+                #minix-bookmark-panel {position:absolute;inset:0;z-index:502;background:var(--bg);display:flex;flex-direction:column;padding:16px;gap:10px;overflow:auto;}
+                #minix-bookmark-panel[hidden], .minimized #minix-bookmark-panel {display:none!important;}
+                .bm-head,.bm-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+                .bm-head strong {flex:1;font-size:16px;}
+                .bm-actions button {border:1px solid var(--border);}
+                .bm-item .bm-actions {justify-content:flex-end;}
+                .bm-icon {width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;padding:5px;flex-shrink:0;border-radius:7px;}
+                .bm-icon svg {display:block;pointer-events:none;}
+                .bm-icon.bm-favorite[aria-pressed="true"] {color:#dca600;}
+                .bm-icon.bm-favorite[aria-pressed="true"] svg {fill:#facc15;stroke:#dca600;}
+                .bm-icon.bm-favorite:hover {color:#dca600;}
+                .bm-icon.bm-delete:hover {color:#dc2626;background:rgba(239,68,68,.10);}
+                .bm-icon:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+                .bm-primary {background:var(--accent);color:var(--bg);}
+                .bm-primary:hover {background:var(--accent);color:var(--bg);opacity:.85;}
+                #minix-bookmark-panel button:disabled {opacity:.45;cursor:default;}
+                .bm-item {border:1px solid var(--border);border-radius:10px;padding:10px;margin:0 0 8px;display:grid;gap:7px;overflow-wrap:anywhere;}
+                .bm-meta {font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
+                #minix-bm-title {width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:10px;font:inherit;}
+                #minix-bm-status {font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
+                .header {gap:5px;} #minix-bookmarks {flex-shrink:0;padding:5px;}
+                #new-chat {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:color .15s,background-color .15s;}
+                #minix-bm-add {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:5px;transition:color .15s,background-color .15s;} .minimized #minix-bm-add {display:none;}
+                #minix-bm-add:hover {color:var(--accent);} #minix-bm-add.is-warning {color:#dc2626;background:rgba(239,68,68,.12);}
+                #minix-bm-add.is-saved {color:#16834a;background:rgba(22,163,74,.14);border-color:#16a34a;}
+                #new-chat:hover {color:#ef4444;}
+                #new-chat.is-cleared {color:#dc2626;background:rgba(239,68,68,.16);}
+            </style>
             <div class="header">
                 <span>🪶</span>
                 <span class="logo">
@@ -451,6 +480,10 @@ position: relative;
                 </span>
 
                 <div class="spacer"></div>
+                <button id="minix-bookmarks" title="저장된 북마크 목록 열기" aria-label="저장된 북마크 목록 열기" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v18H6a2 2 0 0 1 0-4h14M10 3v9l3-2 3 2V3"/></svg></button>
+                <button id="minix-bm-add" title="현재 대화를 북마크에 저장" aria-label="현재 대화를 북마크에 저장">
+    <svg class="bm-add-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+</button>
                 <button id="minix-provider" title="AI 연결 설정" aria-label="AI 연결 설정" aria-expanded="false">
                     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M2 5H14M2 11H14"/><circle cx="6" cy="5" r="2" fill="var(--bg)"/><circle cx="10" cy="11" r="2" fill="var(--bg)"/></svg>
                 </button>
@@ -472,7 +505,7 @@ position: relative;
                 </button>
 
 
-                <button id="new-chat" title="새 대화" aria-label="새 대화">＋</button>
+                <button id="new-chat" title="현재 대화 지우기" aria-label="현재 대화 지우기"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
                 <button id="minimize"
                         title="최소화"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M1.5 6H10.5"/></svg></button>
 
@@ -490,6 +523,20 @@ position: relative;
                     <div class="provider-current"><span class="provider-dot" aria-hidden="true"></span><div class="provider-current-copy"><strong id="minix-provider-name">AI Provider</strong><div id="minix-provider-status" role="status">연결 확인 중…</div></div></div>
                     <button id="minix-provider-open">AI 연결 및 모델 설정 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M3 9L9 3M4 3H9V8"/></svg></button>
                     <p class="provider-note">Ollama · OpenRouter<br>클라우드 전송은 매 요청 확인합니다.</p>
+                </div>
+            </div>
+            <div id="minix-bookmark-panel" hidden role="dialog" aria-label="북마크" aria-modal="true">
+                <div class="bm-head"><strong>북마크</strong><button id="minix-bm-close" aria-label="북마크 닫기">×</button></div>
+                <div id="minix-bm-status" role="status"></div>
+                <div id="minix-bm-list-view">
+                    <div id="minix-bm-list"></div>
+                </div>
+                <div id="minix-bm-edit" hidden>
+                    <label for="minix-bm-title">제목</label>
+                    <input id="minix-bm-title" maxlength="100" autocomplete="off"/>
+                    <p class="bm-meta" id="minix-bm-page"></p>
+                    <p class="bm-meta" id="minix-bm-note"></p>
+                    <div class="bm-actions"><button id="minix-bm-cancel">취소</button><button class="bm-primary" id="minix-bm-save">저장</button></div>
                 </div>
             </div>
             <div class="messages">
@@ -523,6 +570,8 @@ position: relative;
     </svg>
 </button>
 
+
+
 <button id="send"
         class="send"
         title="전송"
@@ -542,7 +591,7 @@ position: relative;
             </div>
 
             <div class="footer">
-                <label><input id="auto-context" type="checkbox" checked> 페이지 텍스트 자동 수집</label> · v0.6.0
+                <label><input id="auto-context" type="checkbox" checked> 페이지 텍스트 자동 수집</label> · v${chrome.runtime.getManifest().version}
             </div>
         </div>
     `;
@@ -2009,7 +2058,12 @@ captureButton.onclick = async () => {
     shadow.addEventListener("click",saveUI);
     input.addEventListener("input",saveUI);
     autoContext.addEventListener("change",saveUI);
-    shadow.getElementById("new-chat").onclick=()=>{
+    const clearChatButton=shadow.getElementById("new-chat");
+    let clearChatFlashTimer=null;
+    clearChatButton.onclick=()=>{
+        clearChatButton.classList.add("is-cleared");
+        clearTimeout(clearChatFlashTimer);
+        clearChatFlashTimer=setTimeout(()=>clearChatButton.classList.remove("is-cleared"),450);
         epoch++;
         if(activeStream) {
             const state=activeStream; activeStream=null;
@@ -2034,9 +2088,115 @@ captureButton.onclick = async () => {
                 panel.classList.toggle("minimized",!!ui.minimized&&!ui.maximized);
                 input.value=ui.draft||""; autoContext.checked=ui.autoContext!==false;
             }
+            if(result.resumePending){const notice=document.createElement("div");notice.className="stopped";notice.textContent="북마크 원본 URL과 현재 주소가 일치하지 않아 대화를 복원하지 않았습니다.";messages.appendChild(notice);}
             if(result.history?.length){messages.replaceChildren(); for(const msg of result.history){conversation.push(msg);addMessage(msg.content,msg.role,msg.sourceUrl);}}
         } catch(e){console.debug("[Mini-X restore]",e.message);}
         finally{restoring=false;saveUI();}
     }
+    // Work Bookmarks. Only an explicit save persists completed text messages.
+    const bmToggle=shadow.getElementById("minix-bookmarks");
+    const bmPanel=shadow.getElementById("minix-bookmark-panel");
+    const bmListView=shadow.getElementById("minix-bm-list-view");
+    const bmList=shadow.getElementById("minix-bm-list");
+    const bmEdit=shadow.getElementById("minix-bm-edit");
+    const bmTitle=shadow.getElementById("minix-bm-title");
+    const bmStatus=shadow.getElementById("minix-bm-status");
+    const bmAdd=shadow.getElementById("minix-bm-add");
+    const bmSave=shadow.getElementById("minix-bm-save");
+    let bmDraft=null, bmRevision=0, bmBusy=false, bmFeedbackTimer=null, bmReturnFocus=bmToggle;
+    const bmAddIcon=bmAdd.querySelector("svg");
+    const bmAddTitle=bmAdd.title;
+    const bmOriginalIcon=bmAddIcon.innerHTML;
+    function flashBookmark(message,success=false){
+        clearTimeout(bmFeedbackTimer);
+        bmAdd.classList.toggle("is-saved",success);
+        bmAdd.classList.toggle("is-warning",!success);
+        bmAdd.title=message;bmAdd.setAttribute("aria-label",message);
+        bmAddIcon.innerHTML=success?'<path d="M6 3h12v18l-6-4-6 4zM9 10l2 2 4-4"/>':bmOriginalIcon;
+        bmFeedbackTimer=setTimeout(()=>{bmAdd.classList.remove("is-saved","is-warning");bmAdd.title=bmAddTitle;bmAdd.setAttribute("aria-label",bmAddTitle);bmAddIcon.innerHTML=bmOriginalIcon;},success?1100:1500);
+    }
+    async function bmRequest(type,data={}) {
+        const result=await chrome.runtime.sendMessage({type,...data});
+        if(!result?.ok)throw new Error(result?.error||"북마크를 처리하지 못했습니다.");
+        return result;
+    }
+    function bmError(e){bmStatus.textContent="⚠ "+e.message;}
+    function bmIconButton(label,kind,handler,pressed){
+        const paths={resume:'<path d="m9 5 11 7-11 7z"/>',favorite:'<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',delete:'<path d="M3 6h18M8 6V4h8v2M5 6l1 15h12l1-15M10 10v7M14 10v7"/>'};
+        const b=document.createElement("button");b.type="button";b.className="bm-icon bm-"+kind;b.title=label;b.setAttribute("aria-label",label);
+        if(typeof pressed==="boolean")b.setAttribute("aria-pressed",String(pressed));
+        b.innerHTML='<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[kind]+'</svg>';
+        b.onclick=e=>{if(e.isTrusted)handler(b);};return b;
+    }
+    function closeBookmarks(){bmRevision++;bmDraft=null;bmPanel.hidden=true;bmToggle.setAttribute("aria-expanded","false");bmReturnFocus.focus();}
+    async function showBookmarks(){
+        const revision=++bmRevision;
+        bmDraft=null;bmEdit.hidden=true;bmListView.hidden=false;
+        bmList.replaceChildren();bmStatus.textContent="불러오는 중…";
+        try{
+            const {items}=await bmRequest("MINIX_BOOKMARK_LIST");
+            if(revision!==bmRevision||bmPanel.hidden)return;
+            bmStatus.textContent=items.length?`${items.length}개 · ▷ 버튼을 눌러 대화를 이어갈 수 있습니다.`:"아직 저장된 대화가 없습니다.";
+            for(const item of items){
+                const card=document.createElement("article");card.className="bm-item";
+                const name=document.createElement("strong");name.textContent=item.title;
+                const page=document.createElement("div");page.className="bm-meta";page.textContent=item.pageTitle||item.resumeUrl;
+                const link=document.createElement("div");link.className="bm-meta";link.textContent=item.resumeUrl;
+                const info=document.createElement("div");info.className="bm-meta";info.textContent=new Date(item.createdAt).toLocaleString()+" · 메시지 "+item.messageCount+"개";
+                const actions=document.createElement("div");actions.className="bm-actions";
+                const favorite=Boolean(item.favorite);
+                actions.append(bmIconButton(favorite?"즐겨찾기 해제":"즐겨찾기 추가","favorite",async(button)=>{
+                    if(bmBusy)return;bmBusy=true;button.disabled=true;
+                    try{await bmRequest("MINIX_BOOKMARK_FAVORITE",{id:item.id,favorite:!favorite});if(revision===bmRevision&&!bmPanel.hidden)await showBookmarks();}catch(e){if(revision===bmRevision)bmError(e);}finally{bmBusy=false;button.disabled=false;}
+                },favorite),bmIconButton("업무 이어하기","resume",async()=>{
+                    if(bmBusy)return;bmBusy=true;
+                    try{const result=await bmRequest("MINIX_BOOKMARK_RESUME",{id:item.id});bmStatus.textContent=result.permissionRequired?"새 탭에서 사이트 접근 권한을 선택해 주세요.":"▷ 버튼을 눌러 대화를 이어갈 수 있습니다.";}catch(e){bmError(e);}finally{bmBusy=false;}
+                }),bmIconButton("북마크 삭제","delete",async()=>{
+                    if(bmBusy||!window.confirm("이 대화를 삭제할까요?"))return;bmBusy=true;
+                    try{await bmRequest("MINIX_BOOKMARK_DELETE",{id:item.id});if(revision===bmRevision&&!bmPanel.hidden)await showBookmarks();}catch(e){if(revision===bmRevision)bmError(e);}finally{bmBusy=false;}
+                }));
+                card.append(name,page,link,info,actions);bmList.append(card);
+            }
+        }catch(e){if(revision===bmRevision)bmError(e);}
+    }
+    bmToggle.onclick=e=>{if(!e.isTrusted)return;if(!bmPanel.hidden){closeBookmarks();return;}if(!providerPanel.hidden)closeProviderPanel();bmReturnFocus=bmToggle;panel.classList.remove("minimized");bmPanel.hidden=false;bmToggle.setAttribute("aria-expanded","true");void showBookmarks();shadow.getElementById("minix-bm-close").focus();};
+    shadow.getElementById("minix-bm-close").onclick=closeBookmarks;
+    bmPanel.addEventListener("keydown",e=>{
+        if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeBookmarks();}
+        if(e.key==="Tab"){
+            const controls=[...bmPanel.querySelectorAll("button,input")].filter(x=>!x.disabled&&x.getClientRects().length);
+            if(!controls.length)return;
+            if(e.shiftKey&&shadow.activeElement===controls[0]){e.preventDefault();controls.at(-1).focus();}
+            else if(!e.shiftKey&&shadow.activeElement===controls.at(-1)){e.preventDefault();controls[0].focus();}
+        }
+    });
+    bmAdd.onclick=async e=>{
+        if(!e.isTrusted||bmBusy)return;
+        if(restoring||isGenerating||providerPending||capturing){flashBookmark("완료 후 저장");return;}
+        if(!conversation.length){flashBookmark("대화 없음");return;}
+        if(!providerPanel.hidden)closeProviderPanel();
+        bmReturnFocus=bmAdd;
+        bmPanel.hidden=false;
+        bmToggle.setAttribute("aria-expanded","false");
+        const revision=++bmRevision;
+        const history=conversation.slice(-100).map(({role,content,sourceUrl})=>({role,content,...(sourceUrl?{sourceUrl}:{})}));
+        const draft={history,pageTitle:document.title,resumeUrl:location.href};bmDraft=draft;
+        bmTitle.value=history[0].content.replace(/\s+/g," ").trim().slice(0,80)||"업무 북마크";
+        const initial=bmTitle.value;
+        shadow.getElementById("minix-bm-page").textContent=draft.resumeUrl;
+        shadow.getElementById("minix-bm-note").textContent="완료된 텍스트 대화와 원본 URL을 이 브라우저에 저장합니다. 이미지 원본 및 페이지 스냅샷은 저장하지 않습니다.";
+        bmEdit.hidden=false;bmListView.hidden=true;bmStatus.textContent="로컬 AI 제목 생성 중… (직접 수정하거나 바로 저장 가능)";bmTitle.focus();
+        try{const result=await bmRequest("MINIX_BOOKMARK_TITLE",{history});if(revision===bmRevision&&bmDraft===draft){if(bmTitle.value===initial)bmTitle.value=result.title;bmStatus.textContent="";}}catch{if(revision===bmRevision)bmStatus.textContent="기본 제목을 사용합니다.";}
+    };
+    shadow.getElementById("minix-bm-cancel").onclick=e=>{if(e.isTrusted&&!bmBusy){if(bmDraft?.id)void showBookmarks();else closeBookmarks();}};
+    bmSave.onclick=async e=>{
+        if(!e.isTrusted||bmBusy||!bmDraft||!bmTitle.value.trim())return;
+        const draft=bmDraft;const revision=++bmRevision;bmBusy=true;bmSave.disabled=true;
+        try{
+            if(draft.id)await bmRequest("MINIX_BOOKMARK_RENAME",{id:draft.id,title:bmTitle.value});
+            else{if(draft.resumeUrl!==location.href)throw new Error("페이지가 변경되었습니다. 다시 저장해 주세요.");await bmRequest("MINIX_BOOKMARK_SAVE",{...draft,title:bmTitle.value});}
+            if(revision===bmRevision&&!bmPanel.hidden){if(draft.id)await showBookmarks();else{closeBookmarks();flashBookmark("저장 완료",true);}}
+        }catch(e){if(revision===bmRevision)bmError(e);}finally{bmBusy=false;bmSave.disabled=false;}
+    };
     void restoreSession();
 })();

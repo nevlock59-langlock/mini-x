@@ -36,3 +36,50 @@ el("local").onclick=()=>action(async()=>{selection=(await rpc("MINIX_PROVIDER_SA
 el("save").onclick=()=>action(async()=>{selection=(await rpc("MINIX_PROVIDER_SAVE",{provider:"openrouter",text:el("text").value,vision:el("vision").value,consent:el("consent").checked})).selection;});
 el("text").onchange=render;el("consent").onchange=render;
 action(async()=>{await sync();showPane(selection.provider);if(connected)await refresh();});
+
+// Keep the checkbox usable even when initial permission lookup fails.
+const resumeOrigins={origins:["http://*/*","https://*/*"]};
+const resumeBox=el("auto-resume"), resumeStatus=el("resume-status");
+const resumeKey="minix:bookmark:auto-resume";
+let resumeBusy=false;
+function permissionApi(){
+    if(!chrome.permissions?.request)throw new Error("확장 프로그램 설정에서 Mini-X를 새로고침한 뒤 다시 시도해 주세요.");
+    return chrome.permissions;
+}
+async function syncResume(){
+    const saved=(await chrome.storage.local.get(resumeKey))[resumeKey]===true;
+    const granted=await permissionApi().contains(resumeOrigins);
+    resumeBox.checked=granted&&saved;
+    resumeStatus.textContent=resumeBox.checked?"자동 실행 사용 중":"자동 실행 꺼짐 · 수동으로 Mini-X를 열어 재개";
+}
+resumeBox.addEventListener("change",async()=>{
+    if(resumeBusy)return;
+    const enable=resumeBox.checked;
+    resumeBusy=true;resumeBox.disabled=true;
+    try{
+        const api=permissionApi();
+        if(enable){
+            // No await before request: preserve the click gesture.
+            const granted=await api.request(resumeOrigins);
+            await chrome.storage.local.set({[resumeKey]:granted});
+            await syncResume();
+            if(!granted)resumeStatus.textContent="사이트 접근 권한이 승인되지 않았습니다. 다시 체크해 주세요.";
+        }else{
+            await chrome.storage.local.set({[resumeKey]:false});
+            const all=await api.getAll();
+            const mandatory=new Set(chrome.runtime.getManifest().host_permissions||[]);
+            const origins=(all.origins||[]).filter(x=>!mandatory.has(x));
+            if(origins.length)await api.remove({origins});
+            await syncResume();
+        }
+    }catch(e){
+        resumeBox.checked=false;
+        try{await syncResume();}catch{}
+        resumeStatus.textContent="설정 변경 실패: "+(e.message||String(e));
+    }finally{resumeBusy=false;resumeBox.disabled=false;}
+});
+resumeBox.disabled=true;
+syncResume().catch(e=>{resumeBox.checked=false;resumeStatus.textContent="권한 확인 실패: "+(e.message||String(e));})
+    .finally(()=>{if(!resumeBusy)resumeBox.disabled=false;});
+chrome.permissions?.onRemoved?.addListener(()=>{if(!resumeBusy)void syncResume().catch(()=>{});});
+chrome.permissions?.onAdded?.addListener(()=>{if(!resumeBusy)void syncResume().catch(()=>{});});

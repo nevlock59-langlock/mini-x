@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Mini-X",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Context-aware AI assistant",
   "permissions": [
     "activeTab",
@@ -39,5 +39,9 @@
         "<all_urls>"
       ]
     }
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
   ]
 }

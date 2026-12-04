@@ -26,8 +26,8 @@ if not exist dist mkdir dist
 call launcher\build.cmd || goto :fail
 if not exist launcher\mini-x-launcher.exe goto :fail
 copy /Y launcher\mini-x-launcher.exe dist\mini-x-launcher.exe >nul || goto :fail
-git archive --format=zip --output="%ZIP%" HEAD manifest.json agent.js background.js budget.js context.js llm.js overlay.js retrieval.js openrouter.js provider-settings.css provider-settings.html provider-settings.js icons lib licenses THIRD_PARTY_NOTICES.md || goto :fail
-python -c "import zipfile,json,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('manifest.json')); assert m['version']==sys.argv[2]; assert 'identity' in m['permissions']; assert 'https://openrouter.ai/*' in m['host_permissions']; assert all(p in z.namelist() for p in ['background.js','openrouter.js','provider-settings.html','provider-settings.js','provider-settings.css','lib/katex/katex.min.css']); print('ZIP validation OK')" "%ZIP%" "%VERSION%" || goto :fail
+git archive --format=zip --output="%ZIP%" HEAD manifest.json bookmarks.js bookmark-resume.html bookmark-resume.js agent.js background.js budget.js context.js llm.js overlay.js retrieval.js openrouter.js provider-settings.css provider-settings.html provider-settings.js icons lib licenses THIRD_PARTY_NOTICES.md || goto :fail
+python -c "import zipfile,json,sys; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; m=json.loads(z.read('manifest.json')); assert m['version']==sys.argv[2]; assert 'identity' in m['permissions']; assert 'https://openrouter.ai/*' in m['host_permissions']; assert all(p in z.namelist() for p in ['background.js','bookmarks.js','bookmark-resume.html','bookmark-resume.js','openrouter.js','provider-settings.html','provider-settings.js','provider-settings.css','lib/katex/katex.min.css']); print('ZIP validation OK')" "%ZIP%" "%VERSION%" || goto :fail
 certutil -hashfile "%ZIP%" SHA256 || goto :fail
 echo.
 echo Ready to publish %TAG% from %COMMIT%.
