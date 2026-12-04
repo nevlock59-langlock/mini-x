@@ -1,5 +1,6 @@
 
 importScripts(
+    "integrity.js",
     "llm.js",
     "retrieval.js",
     "budget.js",
@@ -8,8 +9,31 @@ importScripts(
     "bookmarks.js"
 );
 
+async function requireIntegrity() {
+    try {
+        const report = await MiniXIntegrity.verify();
+        if (report.result !== "PASS") {
+            throw new Error("Integrity violation: " +
+                report.violations.map(v => v.file).join(", "));
+        }
+    } catch (error) {
+        console.error("[Mini-X Integrity]", error);
+        try {
+            await chrome.action.setBadgeBackgroundColor({color: "#DC2626"});
+            await chrome.action.setBadgeText({text: "ERR"});
+        } catch (badgeError) {
+            console.error("[Mini-X Integrity badge]", badgeError);
+        }
+        throw new Error("Mini-X 무결성 검증에 실패했습니다. 정식 배포본을 다시 설치해 주세요.");
+    }
+    try { await chrome.action.setBadgeText({text: ""}); }
+    catch (error) { console.error("[Mini-X Integrity badge]", error); }
+    return true;
+}
+
 const UI_FILES = ["lib/marked.umd.js","lib/purify.min.js","lib/mermaid.min.js","lib/katex/katex.min.js","lib/katex/contrib/auto-render.min.js","context.js","overlay.js"];
 async function injectUI(tabId, automatic=false, expectedUrl=null) {
+    await requireIntegrity();
     let target={tabId};
     if (automatic) {
         const [result] = await chrome.scripting.executeScript({target,func:()=>({url:location.href,exists:!!document.getElementById("mini-x-host")})});
@@ -68,6 +92,11 @@ chrome.runtime.onConnect.addListener((port) => {
         started = true;
 
         try {
+            await requireIntegrity();
+            if (controller.signal.aborted) {
+                emit({ type: "STOPPED" });
+                return;
+            }
             await runSelectedProvider(
                 request,
                 controller.signal,
@@ -94,6 +123,7 @@ chrome.runtime.onConnect.addListener((port) => {
 chrome.runtime.onMessage.addListener((request, sender, respond) => {
     if (request.type !== "MINIX_CAPTURE") return;
     (async () => {
+        await requireIntegrity();
         const tab = sender.tab;
         if (!tab?.id || sender.frameId !== 0) throw new Error("Invalid capture source");
         const check = async () => {
@@ -252,6 +282,7 @@ chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
             case 'MINIX_BOOKMARK_FAVORITE': return {ok:true,item:await MiniXBookmarks.setFavorite(msg.id,msg.favorite)};
             case 'MINIX_BOOKMARK_DELETE': await MiniXBookmarks.remove(msg.id);return {ok:true};
             case 'MINIX_BOOKMARK_TITLE': {
+                await requireIntegrity();
                 const history=MiniXBookmarks.history(msg.history);
                 const fallback=history[0].content.replace(/\s+/g,' ').trim().slice(0,80)||'업무 북마크';
                 try {

@@ -1,0 +1,584 @@
+{
+  "schemaVersion": 1,
+  "version": "0.8.0",
+  "algorithm": "SHA-256",
+  "generatedAt": "2026-12-04T16:52:04.039Z",
+  "generatedBy": "Mini-X Publisher",
+  "files": {
+    "manifest.json": {
+      "sha256": "36d6622025f2807b9c8e05995f9b2b99b11aed2bbcbaaf0553c3be279178e213",
+      "bytes": 919,
+      "modifiedAt": "2026-12-04T14:56:41.802Z"
+    },
+    "bookmarks.js": {
+      "sha256": "64dbd3b021382b8ef3d84ab00ccbd65034954c2449846d2b96a829330abbae83",
+      "bytes": 4381,
+      "modifiedAt": "2026-12-04T14:46:46.388Z"
+    },
+    "bookmark-resume.html": {
+      "sha256": "c62dacb2eeb66a0fda152cf0bd4ad8ad959e15e8038694a52e8e478025001c7a",
+      "bytes": 1360,
+      "modifiedAt": "2026-12-04T14:51:26.971Z"
+    },
+    "bookmark-resume.js": {
+      "sha256": "d550be252647ae6d594286ec84497cf0cd7082ed64030814908c44b0269b60b1",
+      "bytes": 1539,
+      "modifiedAt": "2026-12-04T14:51:26.971Z"
+    },
+    "agent.js": {
+      "sha256": "af159655c47517228d0e55d31bd8a8096b4607aa182d1bcd94862635f8e3a0aa",
+      "bytes": 4123,
+      "modifiedAt": "2026-12-01T14:13:11.636Z"
+    },
+    "background.js": {
+      "sha256": "6f250de04d9e1d62d49c74619c1bad44a1ac37d78bdf1500c160e9a1aea4c04f",
+      "bytes": 16118,
+      "modifiedAt": "2026-12-04T16:43:52.080Z"
+    },
+    "budget.js": {
+      "sha256": "cb55c8a5dcc4d72521383736a04f00dcadc0683781a2aa2d8d538e0c22386b46",
+      "bytes": 4042,
+      "modifiedAt": "2026-12-01T14:25:55.848Z"
+    },
+    "context.js": {
+      "sha256": "448dd2bb16be974c53c7918e8edb60f7a0b8665985557eb8c90c64ade9478d67",
+      "bytes": 3127,
+      "modifiedAt": "2026-12-03T13:17:49.082Z"
+    },
+    "llm.js": {
+      "sha256": "8ce2302de10fb669ed974b7a133669c247f66036d32c70c946475eb427a366fb",
+      "bytes": 7774,
+      "modifiedAt": "2026-12-03T13:17:49.470Z"
+    },
+    "overlay.js": {
+      "sha256": "430ef819336f176607ea64f35587f88023a2a127aefac9e2ee728e83b512cdcd",
+      "bytes": 81167,
+      "modifiedAt": "2026-12-04T16:46:20.047Z"
+    },
+    "retrieval.js": {
+      "sha256": "eb5233cd072473fb13fcba40f0296bc3836203437294452f60245999297d8612",
+      "bytes": 3683,
+      "modifiedAt": "2026-12-01T13:36:25.489Z"
+    },
+    "openrouter.js": {
+      "sha256": "598ecf99a9874c9cfdb550f50360ca02de001b9c48e5d58ba6e939cdf237b85e",
+      "bytes": 7743,
+      "modifiedAt": "2026-12-03T13:17:49.475Z"
+    },
+    "provider-settings.css": {
+      "sha256": "c1ed306280532e18d76978af9d4f5d104ef4168ba0bc63edcfae5195f410c0bc",
+      "bytes": 3206,
+      "modifiedAt": "2026-12-04T14:28:39.415Z"
+    },
+    "provider-settings.html": {
+      "sha256": "9caf57ad78bfe666d13b1948b66f4f1a32f9d6070fea69f9c996f9e3e11a09b5",
+      "bytes": 3024,
+      "modifiedAt": "2026-12-04T14:56:41.875Z"
+    },
+    "provider-settings.js": {
+      "sha256": "cd5f1e2ea186da670b922ace37193ac00d87acfab531f73b3734a5976622b282",
+      "bytes": 6010,
+      "modifiedAt": "2026-12-04T14:56:41.879Z"
+    },
+    "icons/feather128.png": {
+      "sha256": "c5d41652c464676fbeb8c4f08f9e3b063c05241c2b71176aac832d04dfd29332",
+      "bytes": 3129,
+      "modifiedAt": "2026-12-01T11:41:30.052Z"
+    },
+    "icons/feather16.png": {
+      "sha256": "48a88f7834040252f009e5b387c1e29bc711ddb03a477612952e9c7564754dda",
+      "bytes": 431,
+      "modifiedAt": "2026-12-01T11:41:30.052Z"
+    },
+    "icons/feather32.png": {
+      "sha256": "adbba6fc27e85f5931a1c9fc16810b88dbf6abcd448c063f103278dae6402d7f",
+      "bytes": 850,
+      "modifiedAt": "2026-12-01T11:41:30.052Z"
+    },
+    "icons/feather48.png": {
+      "sha256": "01eb835e6fa34cd5098735f66ed56bc176b564ad3a7d9c25cb977527e518b909",
+      "bytes": 1313,
+      "modifiedAt": "2026-12-01T11:41:30.052Z"
+    },
+    "lib/katex/LICENSE": {
+      "sha256": "4313255416487a4a7602f134a7cdd2b33dd9f7e7b41d3af63dc9f785bca425a0",
+      "bytes": 1128,
+      "modifiedAt": "2026-12-03T13:17:49.206Z"
+    },
+    "lib/katex/README.md": {
+      "sha256": "fb32f4a802fa591bc9e0077bcd8d005297ccff2e0f4e2fc0b66b857e6b1f8044",
+      "bytes": 6623,
+      "modifiedAt": "2026-12-03T13:17:49.208Z"
+    },
+    "lib/katex/contrib/auto-render.js": {
+      "sha256": "e8d0aa5eedf420e8f877f47b08604e62ddab6764f5601df8cdea95b35d0f105b",
+      "bytes": 10833,
+      "modifiedAt": "2026-12-03T13:17:49.212Z"
+    },
+    "lib/katex/contrib/auto-render.min.js": {
+      "sha256": "e5372d199bcdae8b4de71d0f7ceba72a4ba12774a27c60a6f1f77d03b3228ee4",
+      "bytes": 3486,
+      "modifiedAt": "2026-12-03T13:17:49.214Z"
+    },
+    "lib/katex/contrib/auto-render.mjs": {
+      "sha256": "c1368d6484d2f7082084b368070a9b344a683ca6237d9b221ccafa3082d43f53",
+      "bytes": 7139,
+      "modifiedAt": "2026-12-03T13:17:49.216Z"
+    },
+    "lib/katex/contrib/copy-tex.js": {
+      "sha256": "61d0fc9bbb786fc9b5aa02e95d58be9130fb3072759b823b26da781229972d04",
+      "bytes": 4581,
+      "modifiedAt": "2026-12-03T13:17:49.219Z"
+    },
+    "lib/katex/contrib/copy-tex.min.js": {
+      "sha256": "c571c49b520cb8e9040287338286b21783e39b476660b8b56d9e1c037eeaeaff",
+      "bytes": 1671,
+      "modifiedAt": "2026-12-03T13:17:49.221Z"
+    },
+    "lib/katex/contrib/copy-tex.mjs": {
+      "sha256": "80d124f024b4d125a96411c4b6147bfb9bf881cc868bd93f75d824986564338a",
+      "bytes": 3800,
+      "modifiedAt": "2026-12-03T13:17:49.223Z"
+    },
+    "lib/katex/contrib/mathtex-script-type.js": {
+      "sha256": "fff076f767499a2fba20ba5e280fb088c732c23e798aade06d799ba949c06815",
+      "bytes": 4326,
+      "modifiedAt": "2026-12-03T13:17:49.225Z"
+    },
+    "lib/katex/contrib/mathtex-script-type.min.js": {
+      "sha256": "461b30e513fe6cffb7130f6786360d37208bb6945deaee0c520fa7fe51037795",
+      "bytes": 1303,
+      "modifiedAt": "2026-12-03T13:17:49.228Z"
+    },
+    "lib/katex/contrib/mathtex-script-type.mjs": {
+      "sha256": "49f59450890c50a558a72a20f84804def2a984ea5f6c97308b0ce49486014492",
+      "bytes": 786,
+      "modifiedAt": "2026-12-03T13:17:49.230Z"
+    },
+    "lib/katex/contrib/mhchem.js": {
+      "sha256": "2d2a5c99a4d365848a34aa75f06623ff9ef3409bceafb8b179c4f106ee3fb228",
+      "bytes": 81525,
+      "modifiedAt": "2026-12-03T13:17:49.234Z"
+    },
+    "lib/katex/contrib/mhchem.min.js": {
+      "sha256": "aaf20145c0b8ecd450ccf6eb0cebece2f77d8e6a02c30d291f28c1167b57b2df",
+      "bytes": 33706,
+      "modifiedAt": "2026-12-03T13:17:49.234Z"
+    },
+    "lib/katex/contrib/mhchem.mjs": {
+      "sha256": "b7e609ee296173c00839b54d4267cda7d303feb8b9ef0739d90da27d2e5ebc92",
+      "bytes": 78309,
+      "modifiedAt": "2026-12-03T13:17:49.239Z"
+    },
+    "lib/katex/contrib/render-a11y-string.js": {
+      "sha256": "cc3fccc0571aa09a73b5eff751ba522871590bd959aa22a141922af7340fa1d1",
+      "bytes": 25019,
+      "modifiedAt": "2026-12-03T13:17:49.239Z"
+    },
+    "lib/katex/contrib/render-a11y-string.min.js": {
+      "sha256": "90a3049e599a1a850c9c34e44adec762a30abc72b793c272955c86888553fd9e",
+      "bytes": 8634,
+      "modifiedAt": "2026-12-03T13:17:49.242Z"
+    },
+    "lib/katex/contrib/render-a11y-string.mjs": {
+      "sha256": "2c3e829dd0b45a9098f34f8e6c1274696ce5b8d824b19b6f2b58891b75b6d419",
+      "bytes": 21222,
+      "modifiedAt": "2026-12-03T13:17:49.242Z"
+    },
+    "lib/katex/fonts/KaTeX_AMS-Regular.ttf": {
+      "sha256": "68534840bcfdd2bffb6f0e8deb48684dd01e7f04ea2813267577afb906de1d13",
+      "bytes": 63632,
+      "modifiedAt": "2026-12-03T13:17:49.256Z"
+    },
+    "lib/katex/fonts/KaTeX_AMS-Regular.woff": {
+      "sha256": "30da91e84c893f875e252689faebdc590b2871145e8adc7f9a9d4dbd8ce0b251",
+      "bytes": 33516,
+      "modifiedAt": "2026-12-03T13:17:49.256Z"
+    },
+    "lib/katex/fonts/KaTeX_AMS-Regular.woff2": {
+      "sha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+      "bytes": 28076,
+      "modifiedAt": "2026-12-03T13:17:49.263Z"
+    },
+    "lib/katex/fonts/KaTeX_Caligraphic-Bold.ttf": {
+      "sha256": "07d8e303ce4fc12b4bb54f1004170dd190a1f3db45d400fe68060df3e0897268",
+      "bytes": 12368,
+      "modifiedAt": "2026-12-03T13:17:49.265Z"
+    },
+    "lib/katex/fonts/KaTeX_Caligraphic-Bold.woff": {
+      "sha256": "1ae6bd7475590e97e7f145a89e09ccde322f7a6bc0b91607b1c8b8ee28290fed",
+      "bytes": 7716,
+      "modifiedAt": "2026-12-03T13:17:49.265Z"
+    },
+    "lib/katex/fonts/KaTeX_Caligraphic-Bold.woff2": {
+      "sha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+      "bytes": 6912,
+      "modifiedAt": "2026-12-03T13:17:49.269Z"
+    },
+    "lib/katex/fonts/KaTeX_Caligraphic-Regular.ttf": {
+      "sha256": "ed0b74372feefcbb9c0666b2e210da37b7e49fa7fbbf3eeb11db5f693dacfbb7",
+      "bytes": 12344,
+      "modifiedAt": "2026-12-03T13:17:49.272Z"
+    },
+    "lib/katex/fonts/KaTeX_Caligraphic-Regular.woff": {
+      "sha256": "3398dd02302557a793f2863f88e02d96ce10df2abffa07c8e9fa90775116e65c",
+      "bytes": 7656,
+      "modifiedAt": "2026-12-03T13:17:49.272Z"
+    },
+    "lib/katex/fonts/KaTeX_Caligraphic-Regular.woff2": {
+      "sha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+      "bytes": 6908,
+      "modifiedAt": "2026-12-03T13:17:49.277Z"
+    },
+    "lib/katex/fonts/KaTeX_Fraktur-Bold.ttf": {
+      "sha256": "9163df9c7122432e6495b4229fa9071cf9ae86a758ae5efc4924ec2e1a6dbce1",
+      "bytes": 19584,
+      "modifiedAt": "2026-12-03T13:17:49.279Z"
+    },
+    "lib/katex/fonts/KaTeX_Fraktur-Bold.woff": {
+      "sha256": "9be7ceb88004ab8ad124082246fbfcca4091e36385d4ec6ed1df67375dad50fb",
+      "bytes": 13296,
+      "modifiedAt": "2026-12-03T13:17:49.281Z"
+    },
+    "lib/katex/fonts/KaTeX_Fraktur-Bold.woff2": {
+      "sha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+      "bytes": 11348,
+      "modifiedAt": "2026-12-03T13:17:49.284Z"
+    },
+    "lib/katex/fonts/KaTeX_Fraktur-Regular.ttf": {
+      "sha256": "1e6f9579e90e2cac37f8f60a597c436e075c114385652b7cbeb0dec0421291b3",
+      "bytes": 19572,
+      "modifiedAt": "2026-12-03T13:17:49.284Z"
+    },
+    "lib/katex/fonts/KaTeX_Fraktur-Regular.woff": {
+      "sha256": "5e28753be717dac97f559f49bc10be9cf3c124ddcabda6659d11cb68febc6463",
+      "bytes": 13208,
+      "modifiedAt": "2026-12-03T13:17:49.289Z"
+    },
+    "lib/katex/fonts/KaTeX_Fraktur-Regular.woff2": {
+      "sha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+      "bytes": 11316,
+      "modifiedAt": "2026-12-03T13:17:49.289Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Bold.ttf": {
+      "sha256": "138ac28d1663b3037e9c5f52371fa5c63d8324f4a38d22cd573e6ea3a3fd0cf8",
+      "bytes": 51336,
+      "modifiedAt": "2026-12-03T13:17:49.295Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Bold.woff": {
+      "sha256": "c76c5d696297d51b9cb1639c7da4334f0e7dec81b42b11213b5e25ef671bb822",
+      "bytes": 29912,
+      "modifiedAt": "2026-12-03T13:17:49.297Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Bold.woff2": {
+      "sha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+      "bytes": 25324,
+      "modifiedAt": "2026-12-03T13:17:49.303Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-BoldItalic.ttf": {
+      "sha256": "70ee1f64a20f2048c21940ef46d0144fd215baa953ca69afd1e31e98544f708f",
+      "bytes": 32968,
+      "modifiedAt": "2026-12-03T13:17:49.305Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-BoldItalic.woff": {
+      "sha256": "a6f7ec0d846ac7ad975adb8959c37ed49b94acbc4ae436db9ce9e20287e4a64c",
+      "bytes": 19412,
+      "modifiedAt": "2026-12-03T13:17:49.309Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-BoldItalic.woff2": {
+      "sha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+      "bytes": 16780,
+      "modifiedAt": "2026-12-03T13:17:49.311Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Italic.ttf": {
+      "sha256": "0d85ae7cc30f23790a7f1a58c4a112fdca8aae769b6ba11429af1d98b1b6cb3a",
+      "bytes": 33580,
+      "modifiedAt": "2026-12-03T13:17:49.314Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Italic.woff": {
+      "sha256": "f1d6ef86f3b11a528bd5185199bd2443ecb2b0dead96d88674b5a2c12be24bdf",
+      "bytes": 19676,
+      "modifiedAt": "2026-12-03T13:17:49.319Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Italic.woff2": {
+      "sha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+      "bytes": 16988,
+      "modifiedAt": "2026-12-03T13:17:49.322Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Regular.ttf": {
+      "sha256": "d0332f52868370fd83ae7fa46470f90c8f2eab2fcf12bc4f88080b340c95a830",
+      "bytes": 53580,
+      "modifiedAt": "2026-12-03T13:17:49.327Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Regular.woff": {
+      "sha256": "c6368d87e8a1a3a5d337623d83d8dc4b868f242a9ad476237d6f8d1e0f168cdc",
+      "bytes": 30772,
+      "modifiedAt": "2026-12-03T13:17:49.330Z"
+    },
+    "lib/katex/fonts/KaTeX_Main-Regular.woff2": {
+      "sha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+      "bytes": 26272,
+      "modifiedAt": "2026-12-03T13:17:49.332Z"
+    },
+    "lib/katex/fonts/KaTeX_Math-BoldItalic.ttf": {
+      "sha256": "f9377ab0271cda59af24bcffbd46a4d0c8a3572ffafdbb38de2ad5ea7b0d5ee5",
+      "bytes": 31196,
+      "modifiedAt": "2026-12-03T13:17:49.332Z"
+    },
+    "lib/katex/fonts/KaTeX_Math-BoldItalic.woff": {
+      "sha256": "850c0af5c2238497febaf5e461d880bf458c341f42f4f330f1b1ab5698b1998e",
+      "bytes": 18668,
+      "modifiedAt": "2026-12-03T13:17:49.338Z"
+    },
+    "lib/katex/fonts/KaTeX_Math-BoldItalic.woff2": {
+      "sha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+      "bytes": 16400,
+      "modifiedAt": "2026-12-03T13:17:49.341Z"
+    },
+    "lib/katex/fonts/KaTeX_Math-Italic.ttf": {
+      "sha256": "08ce98e51b04d58945a301e639e02b6998af29fdfd61a7b8afdd07bbfc479d4a",
+      "bytes": 31308,
+      "modifiedAt": "2026-12-03T13:17:49.345Z"
+    },
+    "lib/katex/fonts/KaTeX_Math-Italic.woff": {
+      "sha256": "8a8d244581371912b8f3f5a23e2437cb2a59cd9bcaebb0346e722c05737a2571",
+      "bytes": 18748,
+      "modifiedAt": "2026-12-03T13:17:49.347Z"
+    },
+    "lib/katex/fonts/KaTeX_Math-Italic.woff2": {
+      "sha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+      "bytes": 16440,
+      "modifiedAt": "2026-12-03T13:17:49.350Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Bold.ttf": {
+      "sha256": "1ece03f79f95277d57dc7f6b435a74e1379b0d46104a8530286b60ff49369ea0",
+      "bytes": 24504,
+      "modifiedAt": "2026-12-03T13:17:49.353Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Bold.woff": {
+      "sha256": "ece03cfd83e22c212cdef66feb8442d25a083beb988db3f1883f3f9738d750ba",
+      "bytes": 14408,
+      "modifiedAt": "2026-12-03T13:17:49.355Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Bold.woff2": {
+      "sha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+      "bytes": 12216,
+      "modifiedAt": "2026-12-03T13:17:49.359Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Italic.ttf": {
+      "sha256": "3931dd81faed86ba021bb2bbdc36f5bed9a38d6b4f4077aca59b265aa1b02083",
+      "bytes": 22364,
+      "modifiedAt": "2026-12-03T13:17:49.361Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Italic.woff": {
+      "sha256": "91ee67500cc0129aa0ace3ac5c61ff1692102f0f31d02b69347fba35dcb75bf2",
+      "bytes": 14112,
+      "modifiedAt": "2026-12-03T13:17:49.364Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Italic.woff2": {
+      "sha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+      "bytes": 12028,
+      "modifiedAt": "2026-12-03T13:17:49.365Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Regular.ttf": {
+      "sha256": "f36ea897e19f4a2e571d1e900e4e3710e438deb05a842486045ba0a3e616a4ad",
+      "bytes": 19436,
+      "modifiedAt": "2026-12-03T13:17:49.368Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Regular.woff": {
+      "sha256": "11e4dc8a6471ff6d6ee561d53d10fde8f7489e798257ff449c5d37c197435605",
+      "bytes": 12316,
+      "modifiedAt": "2026-12-03T13:17:49.370Z"
+    },
+    "lib/katex/fonts/KaTeX_SansSerif-Regular.woff2": {
+      "sha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+      "bytes": 10344,
+      "modifiedAt": "2026-12-03T13:17:49.370Z"
+    },
+    "lib/katex/fonts/KaTeX_Script-Regular.ttf": {
+      "sha256": "1c67f068fea8bb09bf099c088b1cf64bd27516a6e07f4684344873564bb66a67",
+      "bytes": 16648,
+      "modifiedAt": "2026-12-03T13:17:49.377Z"
+    },
+    "lib/katex/fonts/KaTeX_Script-Regular.woff": {
+      "sha256": "d96cdf2b3bdd4d64a8fd5f74a4c467f123a8a73931cd435889f08ffaf9bf947a",
+      "bytes": 10588,
+      "modifiedAt": "2026-12-03T13:17:49.380Z"
+    },
+    "lib/katex/fonts/KaTeX_Script-Regular.woff2": {
+      "sha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+      "bytes": 9644,
+      "modifiedAt": "2026-12-03T13:17:49.382Z"
+    },
+    "lib/katex/fonts/KaTeX_Size1-Regular.ttf": {
+      "sha256": "95b6d2f1a50173bfedb8c63e1d1c99b10427d0a4df4201cb44513b226951a22b",
+      "bytes": 12228,
+      "modifiedAt": "2026-12-03T13:17:49.386Z"
+    },
+    "lib/katex/fonts/KaTeX_Size1-Regular.woff": {
+      "sha256": "c943cc986384f59e86bea5fd7dc50a9c4dfe567a7c05eb40d6790720dead97c9",
+      "bytes": 6496,
+      "modifiedAt": "2026-12-03T13:17:49.388Z"
+    },
+    "lib/katex/fonts/KaTeX_Size1-Regular.woff2": {
+      "sha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+      "bytes": 5468,
+      "modifiedAt": "2026-12-03T13:17:49.390Z"
+    },
+    "lib/katex/fonts/KaTeX_Size2-Regular.ttf": {
+      "sha256": "a6b2099fb555c60e3a0db3a08842ebf1d732c6eb4e4bf44913613bed4fc4e39b",
+      "bytes": 11508,
+      "modifiedAt": "2026-12-03T13:17:49.394Z"
+    },
+    "lib/katex/fonts/KaTeX_Size2-Regular.woff": {
+      "sha256": "2014c523c3210bcc166648c4d4cc57f05b747df07a24277bf71c51e67dc79e3d",
+      "bytes": 6188,
+      "modifiedAt": "2026-12-03T13:17:49.394Z"
+    },
+    "lib/katex/fonts/KaTeX_Size2-Regular.woff2": {
+      "sha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+      "bytes": 5208,
+      "modifiedAt": "2026-12-03T13:17:49.394Z"
+    },
+    "lib/katex/fonts/KaTeX_Size3-Regular.ttf": {
+      "sha256": "500e04d54f0d51666332c9d2089aa803be22aa878eca539e59fa53c6e522b082",
+      "bytes": 7588,
+      "modifiedAt": "2026-12-03T13:17:49.401Z"
+    },
+    "lib/katex/fonts/KaTeX_Size3-Regular.woff": {
+      "sha256": "6ab6b62e9b62dae2c00dd90f791bd10950be0ecc3490d7d6045f51c2e8fe0949",
+      "bytes": 4420,
+      "modifiedAt": "2026-12-03T13:17:49.402Z"
+    },
+    "lib/katex/fonts/KaTeX_Size3-Regular.woff2": {
+      "sha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+      "bytes": 3624,
+      "modifiedAt": "2026-12-03T13:17:49.405Z"
+    },
+    "lib/katex/fonts/KaTeX_Size4-Regular.ttf": {
+      "sha256": "c647367d1dd4e162468717d020e1fc0f1dc5c26ebfdffbe55261713bf88c5877",
+      "bytes": 10364,
+      "modifiedAt": "2026-12-03T13:17:49.408Z"
+    },
+    "lib/katex/fonts/KaTeX_Size4-Regular.woff": {
+      "sha256": "99f9c6750b489c9462bf04900bd3f939df9b829339daaaaa99ef5495cdddea58",
+      "bytes": 5980,
+      "modifiedAt": "2026-12-03T13:17:49.408Z"
+    },
+    "lib/katex/fonts/KaTeX_Size4-Regular.woff2": {
+      "sha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+      "bytes": 4928,
+      "modifiedAt": "2026-12-03T13:17:49.411Z"
+    },
+    "lib/katex/fonts/KaTeX_Typewriter-Regular.ttf": {
+      "sha256": "f01f3e87d9c6a61c0c081ceb577abd864eb00a612f7ac1620dd6915fad2ef5aa",
+      "bytes": 27556,
+      "modifiedAt": "2026-12-03T13:17:49.411Z"
+    },
+    "lib/katex/fonts/KaTeX_Typewriter-Regular.woff": {
+      "sha256": "e14fed02b1aba7ce9f5afd5844b5d0321b22351febc720e0de8b8723527609f7",
+      "bytes": 16028,
+      "modifiedAt": "2026-12-03T13:17:49.418Z"
+    },
+    "lib/katex/fonts/KaTeX_Typewriter-Regular.woff2": {
+      "sha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+      "bytes": 13568,
+      "modifiedAt": "2026-12-03T13:17:49.418Z"
+    },
+    "lib/katex/katex-swap.css": {
+      "sha256": "56cbe8e40ee8bdfc21d44c87131b97fde43c4b592bf265ff0787f028cd41ec33",
+      "bytes": 34304,
+      "modifiedAt": "2026-12-03T13:17:49.422Z"
+    },
+    "lib/katex/katex-swap.min.css": {
+      "sha256": "bdfbfeafbdcc60e516887d66a8c526428e2f9cfdc777fa3ff30f46b415feac20",
+      "bytes": 24774,
+      "modifiedAt": "2026-12-03T13:17:49.422Z"
+    },
+    "lib/katex/katex.css": {
+      "sha256": "9a261aef16f33448c69affdae85da061b1de9fd94fdda89ae035ef08b9a864ba",
+      "bytes": 34324,
+      "modifiedAt": "2026-12-03T13:17:49.422Z"
+    },
+    "lib/katex/katex.js": {
+      "sha256": "f2c6c8e7fdcff03a2ad7b475fc21f4ccf68124c11e19c577d5e982502b2d41da",
+      "bytes": 639307,
+      "modifiedAt": "2026-12-03T13:17:49.438Z"
+    },
+    "lib/katex/katex.min.css": {
+      "sha256": "fee530f17401430d694d521db1e6aa6676398986874bf18dfaa3565d52d9f2ac",
+      "bytes": 24794,
+      "modifiedAt": "2026-12-03T13:17:49.439Z"
+    },
+    "lib/katex/katex.min.js": {
+      "sha256": "fa140498b8cfc8302cbe5e7cb1bdbc1f952bc38b3fa258ede09e73edbf9a74bc",
+      "bytes": 273081,
+      "modifiedAt": "2026-12-03T13:17:49.439Z"
+    },
+    "lib/katex/katex.mjs": {
+      "sha256": "c251ec3bfdba8083a94bb86a0df7d19658d27d72b26ee3bfa77825ea2967b1a1",
+      "bytes": 619775,
+      "modifiedAt": "2026-12-03T13:17:49.454Z"
+    },
+    "lib/marked.umd.js": {
+      "sha256": "ab94b9fb8f0be18b3f0e3e25982653014149e36edde6a16367e327f10e273bdc",
+      "bytes": 57464,
+      "modifiedAt": "2026-12-01T11:51:19.844Z"
+    },
+    "lib/mermaid.min.js": {
+      "sha256": "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8",
+      "bytes": 3572661,
+      "modifiedAt": "2026-12-01T14:05:28.697Z"
+    },
+    "lib/purify.min.js": {
+      "sha256": "f69a46022ab1f53e969c8ebbca98172c8995785a9b3be72ea4a12d25b1a1bf67",
+      "bytes": 30839,
+      "modifiedAt": "2026-12-01T11:51:23.627Z"
+    },
+    "licenses/DOMPurify-LICENSE.txt": {
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358,
+      "modifiedAt": "2026-12-01T12:32:30.218Z"
+    },
+    "licenses/FluentEmoji-LICENSE.txt": {
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "modifiedAt": "2026-12-01T12:32:34.000Z"
+    },
+    "licenses/KaTeX-FONT-NOTICES.txt": {
+      "sha256": "afdeb697367e0a1a993a13713c657898f91fd9027a8ed61d4e2733d736b33171",
+      "bytes": 7045,
+      "modifiedAt": "2026-12-03T13:17:49.458Z"
+    },
+    "licenses/KaTeX-FONT-OFL-1.1.txt": {
+      "sha256": "8387c2114e6f02d7005664fd01c18c7c4e238885bbc0b1cf6c79242ac17576b1",
+      "bytes": 4059,
+      "modifiedAt": "2026-12-03T13:17:49.458Z"
+    },
+    "licenses/Mermaid-BUNDLED-NOTICES.txt": {
+      "sha256": "34c1c0ea1e06684462a6d6b7d2871917106d2b97bc0ba3ab6439ecd040fb28d6",
+      "bytes": 1979,
+      "modifiedAt": "2026-12-03T13:17:49.462Z"
+    },
+    "licenses/Mermaid-LICENSE.txt": {
+      "sha256": "e44b44d50e98cbf0c7e047e58d701fe5f26f181d5403fdcccba371ee31400e10",
+      "bytes": 1110,
+      "modifiedAt": "2026-12-03T13:17:49.465Z"
+    },
+    "licenses/marked-LICENSE.md": {
+      "sha256": "ce0bfbb1e2d31127e33538a15a0ae4a12d3408036ae6f894e3498a52c634c4fa",
+      "bytes": 2986,
+      "modifiedAt": "2026-12-03T13:17:49.467Z"
+    },
+    "THIRD_PARTY_NOTICES.md": {
+      "sha256": "438c79e94ddf561b26f8c040a6e9f765e57a2cd50442b08365c4a73c3c75a18a",
+      "bytes": 2146,
+      "modifiedAt": "2026-12-03T13:17:49.080Z"
+    },
+    "integrity.js": {
+      "sha256": "b2743f44df58bc5ad283c1c22f3f9cd3718e5f2f52fea9cf0539b65f82a5d199",
+      "bytes": 2840,
+      "modifiedAt": "2026-12-04T16:36:44.350Z"
+    }
+  }
+}
